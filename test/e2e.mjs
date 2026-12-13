@@ -1,0 +1,127 @@
+// Prueba de punta a punta con la extensión cargada de verdad (Edge, APIs reales de Chrome):
+// una página que imita la vista previa de Instagram + el panel de Media Downloader apuntando a esa pestaña.
+// Uso: PLAYWRIGHT_DIR=<carpeta con node_modules> node test/e2e.mjs [--capturas]
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import assert from 'node:assert/strict'
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
+const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR.replace(/[\\/]?$/, '/') + 'x.js')('playwright')
+const IG = 'https://www.instagram.com'
+const html = await readFile(join(RAIZ, 'test', 'instagram.html'))
+const png = await readFile(join(RAIZ, 'iconos', 'media-downloader-128.png'))
+
+const perfil = await mkdtemp(join(tmpdir(), 'media-downloader-e2e-'))
+const ctx = await chromium.launchPersistentContext(perfil, {
+  channel: process.env.CANAL || 'msedge', headless: true, acceptDownloads: true, viewport: { width: 1280, height: 720 },
+  args: [`--disable-extensions-except=${RAIZ}`, `--load-extension=${RAIZ}`, '--disable-features=DisableLoadExtensionCommandLineSwitch'],
+})
+try {
+  // instagram.com simulado: la página de prueba y una imagen real para cada /img/ (las descargas terminan de verdad).
+  await ctx.route(`${IG}/**`, (r) => r.request().url().includes('/img/') ? r.fulfill({ contentType: 'image/png', body: png }) : r.fulfill({ contentType: 'text/html', body: html }))
+  await ctx.route(/youtube\.com|twimg\.com|cdn\.x/, (r) => r.fulfill({ status: 204 }))
+  const clip = await readFile(join(RAIZ, 'test', 'clip.mp4'))
+  await ctx.route(`${IG}/img/clip.mp4`, (r) => r.fulfill({ contentType: 'video/mp4', body: clip }))
+  const pedidos = []
+  await ctx.route('http://127.0.0.1:5241/api/add', (r) => { pedidos.push(r.request().postDataJSON()); r.fulfill({ json: { added: 1 } }) })
+
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker')
+  const ID = new URL(sw.url()).host
+  const pagina = await ctx.newPage()
+  await pagina.goto(`${IG}/usuario/`)
+
+  const panel = await ctx.newPage()
+  await panel.setViewportSize({ width: 400, height: 760 })
+  await panel.goto(`chrome-extension://${ID}/panel.html`)
+  const tabId = await panel.evaluate(async () => (await chrome.tabs.query({ url: 'https://www.instagram.com/*' }))[0].id)
+  await panel.goto(`chrome-extension://${ID}/panel.html?tab=${tabId}`)
+  await panel.waitForSelector('#grid-foco .tile')
+
+  // Por defecto: lo que está en pantalla, con lo abierto primero y ya elegido.
+  assert.equal(await panel.textContent('#filtros .is-active'), 'En pantalla')
+  assert.equal(await panel.textContent('#motor-titulo'), 'Vídeo abierto · Instagram')
+  assert.equal(await panel.textContent('#motor-url'), `${IG}/p/ABC123/`)
+  const foco = await panel.locator('#grid-foco .tile').evaluateAll((ts) => ts.map((t) => t.title))
+  console.log('abierto:', foco.map((u) => u.replace(IG, '')).join(' | '))
+  assert.match(foco[0], /slide1-1080\.jpg$/, 'primero la foto del carrusel que se ve, en su mayor tamaño')
+  assert.ok(foco.some((u) => /Al motor: .*\/p\/ABC123\/$/.test(u)), 'el reel en streaming va al motor con su enlace')
+  assert.ok(!foco.some((u) => u.includes('logo-cookies') || u.includes('avatar')), 'sin aviso de cookies ni avatares')
+  const resto = await panel.locator('#grid-resto .tile').evaluateAll((ts) => ts.map((t) => t.title))
+  assert.ok(resto.some((u) => u.includes('youtube.com/embed/')), 'el vídeo de YouTube incrustado aparece para el motor')
+  assert.ok(!resto.some((u) => !u.startsWith('Al motor') && u.includes('.m3u8')), 'una lista HLS no se descarga como archivo')
+  const elegidos = Number((await panel.textContent('#btn-bajar')).match(/\d+/)[0])
+  assert.ok(elegidos >= 2, 'lo abierto llega elegido')
+  if (process.argv.includes('--capturas')) {
+    await panel.screenshot({ path: join(RAIZ, 'test', 'panel-pantalla.png') })
+    await writeFile(join(RAIZ, 'test', 'datos.json'), JSON.stringify(await panel.evaluate('datos')))
+  }
+
+  // El vídeo, no su portada: el reel en streaming llega elegido y la portada no es un medio aparte.
+  const items = await panel.evaluate(() => datos.items)
+  assert.ok(items.some((i) => i.stream && i.foco && /ABC123/.test(i.pagina)), 'el reel abierto está en lo abierto')
+  assert.ok(!items.some((i) => /reel-portada|portada-clip/.test(i.url)), 'las portadas encima del vídeo no se ofrecen')
+  assert.ok(items.some((i) => i.tipo === 'video' && i.url.endsWith('/img/clip.mp4')), 'el vídeo tapado por su portada sí')
+  await panel.click('#filtros [data-f="todo"]')
+  assert.ok(await panel.locator('.tile video').count() >= 1, 'vista previa de los vídeos con archivo')
+  assert.ok(await panel.locator('.play').count() >= 2, 'los vídeos llevan su marca ▶')
+  await panel.click('#filtros [data-f="pantalla"]')
+
+  // Playwright guarda las descargas con nombre GUID: se anota el nombre pedido y lo que entra en el ZIP.
+  await panel.evaluate(() => {
+    const real = chrome.downloads.download.bind(chrome.downloads), crear = ZIP.crear
+    window.__nombres = []; window.__zip = []
+    chrome.downloads.download = (o) => { window.__nombres.push(o.filename); return real(o) }
+    ZIP.crear = (a) => { window.__zip = a.map((x) => [x.nombre, x.datos.size]); return crear(a) }
+  })
+  const directos = await panel.evaluate(() => datos.items.filter((i) => elegidos.has(i.url) && !i.stream).length)
+  assert.ok(directos >= 2, 'varios archivos para el ZIP')
+  await panel.click('#btn-bajar')
+  await panel.waitForSelector('#bajada:not([hidden])')
+  assert.equal(await panel.textContent('#btn-bajar'), 'Descargando…', 'el botón anima mientras baja')
+  await panel.waitForSelector('#bajada.ok', { timeout: 15000 })
+  const nombres = await panel.evaluate(() => window.__nombres)
+  const zip = await panel.evaluate(() => window.__zip)
+  console.log('descargas:', nombres.join(' | '), '· zip:', zip.map(([n, t]) => `${n}(${t})`).join(' '), '·', await panel.textContent('#estado'))
+  assert.equal(nombres.length, 1, 'un solo archivo: el ZIP')
+  assert.match(nombres[0], /^Media Downloader\/instagram\.com\/media-downloader-[\d-]+\.zip$/)
+  assert.equal(zip.length, directos, 'todo lo elegido dentro del ZIP')
+  assert.ok(zip.every(([, t]) => t === png.length), 'cada archivo entero')
+  assert.equal(await panel.getAttribute('#barra', 'aria-valuenow'), '100')
+  assert.ok(pedidos.some((p) => p.text === `${IG}/p/ABC123/`), 'el reel elegido va al motor')
+
+  // Uno solo: descarga directa de Chrome con su barra en vivo.
+  await panel.locator('#grid-foco .tile .uno').first().click()
+  await panel.waitForFunction(() => /Guardado/.test(document.querySelector('#estado').textContent), null, { timeout: 15000 })
+  assert.ok(!(await panel.evaluate(() => window.__nombres.at(-1))).endsWith('.zip'))
+
+  await panel.click('#motor-btn')
+  await panel.waitForFunction(() => /enviado/.test(document.querySelector('#estado').textContent))
+  assert.deepEqual(pedidos.at(-1), { text: `${IG}/p/ABC123/`, options: { mode: 'video' } }, 'el reel abierto va al motor')
+
+  await panel.click('#filtros [data-f="todo"]')
+  assert.equal(await panel.textContent('#titulo-resto'), 'Resto de la página')
+  await panel.click('#filtros [data-f="gif"]')
+  assert.equal(await panel.locator('.tile').count(), 2, 'filtro GIF')
+
+  const todos = await panel.evaluate(() => datos.items.map((i) => i.url))
+  assert.ok(!todos.some((u) => u.includes('icono-fondo')), 'sin iconos de fondo diminutos')
+  assert.ok(!todos.some((u) => u.includes('tira-logo')), 'sin tiras decorativas')
+  assert.ok(!todos.some((u) => u.includes('/wiki/File:')), 'la página de un archivo de MediaWiki no es una imagen')
+
+  // Sin la vista previa, un aviso de cookies (diálogo lejos del centro) no pasa a ser «lo abierto».
+  await pagina.goto(`${IG}/usuario/?sin-modal`)
+  await panel.waitForFunction(() => datos && datos.pagina.includes('sin-modal'), null, { timeout: 5000 })
+  assert.ok(!(await panel.evaluate(() => datos.items.some((i) => i.foco && i.url.includes('logo-cookies')))), 'el aviso de cookies no es lo abierto')
+  assert.equal(await panel.isVisible('#motor'), false, 'un <video> vacío no ofrece «Bajar vídeo»')
+
+  // Navegar en la pestaña relee el panel sola (sin pulsar nada).
+  await pagina.goto(`${IG}/reel/XYZ789/`)
+  await panel.waitForFunction(() => /XYZ789/.test(document.querySelector('#motor-url').textContent), null, { timeout: 5000 })
+  console.log('E2E OK (extensión real) ·', elegidos, 'elegidos · motor', pedidos.length, 'pedidos')
+} finally {
+  await ctx.close()
+  await rm(perfil, { recursive: true, force: true })
+}

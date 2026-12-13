@@ -1,0 +1,67 @@
+/* Identidad Media Downloader: los ojos de la cola del pavo real. Solo cambia el acento del sistema ui. */
+:root { --accent: #0b7a75; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { min-width: 300px; display: flex; flex-direction: column; }
+.header { padding: 18px 20px 12px; align-items: center; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca img { border-radius: 6px; }
+.logo { font-size: 32px; }
+.meta { padding-top: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+.motor { display: flex; align-items: center; gap: 12px; margin: 0 20px 12px; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.motor-txt { display: grid; min-width: 0; flex: 1; }
+.motor-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motor .btn { flex: none; }
+
+.nav { padding: 0 20px 10px; }
+.nav button { position: relative; color: var(--muted); }
+.nav .is-active { color: var(--ink); }
+.nav .is-active::after { content: ""; position: absolute; right: -9px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+main { overflow-y: auto; flex: 1; padding: 0 20px; min-height: 120px; }
+main section { padding-bottom: 14px; }
+main h2 { font: 700 12px var(--mono); padding: 8px 0; border-top: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+
+.tile { position: relative; display: grid; gap: 4px; cursor: pointer; outline: none; }
+.thumb { aspect-ratio: 1; background: var(--panel); border-radius: 4px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line); }
+.thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .sin { color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.tile[aria-checked="true"] .thumb { box-shadow: inset 0 0 0 2px var(--accent); }
+.tile:focus-visible .thumb { box-shadow: inset 0 0 0 2px var(--ink); }
+.info { display: flex; justify-content: space-between; align-items: center; gap: 6px; text-transform: uppercase; font-size: 11px; }
+.info .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info b.red { flex: none; }
+.uno { flex: none; padding: 0 4px; font-weight: 700; }
+.uno:hover { color: var(--accent); }
+.check { position: absolute; top: 6px; left: 6px; width: 12px; height: 12px; border-radius: 2px; background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+.tile[aria-checked="true"] .check { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.thumb { position: relative; }
+.play { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 3px; background: rgba(29, 29, 31, .78); color: #fff; font-size: 10px; font-weight: 700; pointer-events: none; }
+
+/* Descarga en curso: la tarjeta sube desde el pie y la barra avanza en vivo */
+.bajada { display: flex; gap: 12px; align-items: center; animation: subir .35s var(--ease); }
+.bajada-vista { flex: none; width: 56px; }
+.bajada-txt { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.bajada-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.barra i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); transition: width .2s linear; }
+.bajada.indef .barra i { width: 35%; animation: vaiven 1.1s var(--ease) infinite alternate; }
+.bajada.ok #bajada-titulo { color: var(--accent); animation: latido .5s var(--ease); }
+.bajada.mal #bajada-titulo { color: #c2410c; }
+.bajada.mal .barra i { background: #c2410c; }
+#btn-bajar.cargando { background-color: var(--accent); color: #fff; cursor: progress; background-image: linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); background-size: 250% 100%; animation: brillo 1s linear infinite; }
+@keyframes subir { from { opacity: 0; transform: translateY(12px); } }
+@keyframes vaiven { from { left: 0; } to { left: 65%; } }
+@keyframes latido { 50% { transform: scale(1.12); } }
+@keyframes brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .bajada, .bajada *, #btn-bajar { animation: none !important; transition: none !important; } }
+
+.ghost { padding: 24px 0; font-size: 56px; }
+.pie { display: grid; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--ink); }
+.pie p:empty { display: none; }
+.acciones { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.motor { flex-wrap: wrap; }
+.nav { row-gap: 6px; }

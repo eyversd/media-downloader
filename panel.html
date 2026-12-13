@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Media Downloader</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="header">
+    <span class="marca"><img src="iconos/media-downloader-128.png" alt="" width="28" height="28"><span class="logo">Media Downloader</span></span>
+    <div class="meta">
+      <span id="cuenta" class="hot">Leyendo…</span>
+      <button type="button" id="btn-leer" class="link" title="Volver a leer la pestaña">↻ Leer</button>
+    </div>
+  </header>
+
+  <section id="motor" class="motor" hidden>
+    <div class="motor-txt">
+      <b class="up" id="motor-titulo">Vídeo abierto</b>
+      <span class="muted" id="motor-url"></span>
+    </div>
+    <button class="btn" id="motor-btn" type="button">Bajar vídeo ↓</button>
+  </section>
+
+  <nav class="nav" id="filtros" aria-label="Qué mostrar">
+    <button type="button" data-f="pantalla" class="is-active">En pantalla</button>
+    <button type="button" data-f="todo">Todo</button>
+    <button type="button" data-f="imagen">Imágenes</button>
+    <button type="button" data-f="gif">GIF</button>
+    <button type="button" data-f="video">Vídeo</button>
+  </nav>
+
+  <main id="lista">
+    <section id="sec-foco" hidden>
+      <h2 class="up">Lo que estás viendo</h2>
+      <div class="grid" id="grid-foco"></div>
+    </section>
+    <section id="sec-resto" hidden>
+      <h2 class="up" id="titulo-resto">También en pantalla</h2>
+      <div class="grid" id="grid-resto"></div>
+    </section>
+    <div class="ghost" id="vacio" hidden>Nada<small id="vacio-txt"></small></div>
+  </main>
+
+  <footer class="pie">
+    <div id="bajada" class="bajada" hidden>
+      <div id="bajada-vista" class="bajada-vista"></div>
+      <div class="bajada-txt" aria-live="polite">
+        <b class="up" id="bajada-titulo">Descargando</b>
+        <span class="muted" id="bajada-detalle"></span>
+        <div class="barra" id="barra" role="progressbar" aria-label="Progreso de la descarga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barra-i"></i></div>
+      </div>
+    </div>
+    <p id="estado" class="muted up" aria-live="polite"></p>
+    <div class="acciones">
+      <button class="btn ghost-btn" id="btn-foco" type="button">Elegir lo abierto</button>
+      <button class="btn" id="btn-bajar" type="button" disabled>Descargar (0)</button>
+    </div>
+  </footer>
+  <script src="medios.js"></script>
+  <script src="zip.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

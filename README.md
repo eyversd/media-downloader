@@ -1,0 +1,134 @@
+<p align="center">
+  <img src="./marca/logo.svg" alt="Media Downloader" width="320">
+</p>
+
+<p align="center">
+  <b>Everything you see, downloaded.</b><br>
+  <i>Images, GIFs and videos from any web page, starting with what is open on screen.</i><br>
+  <sub>Version 1.2.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Download</a></sub>
+</p>
+
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#brand">Brand</a> ·
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="#install">Install</a>
+</p>
+
+<p align="center"><sub>English · <a href="README-ES.md">Español</a> · <a href="README-ZH.md">中文</a></sub></p>
+
+<p align="center">
+  <img src="./docs/imagenes/portada.png" alt="Media Downloader side panel next to a Wikipedia photo viewer and a YouTube video" width="900">
+</p>
+
+## What it does
+
+Media Downloader is a Chrome extension with a **side panel**. Open it with the icon or `Alt+Shift+A` and it lists the images, GIFs and videos of the tab you are on, **starting with what is open and visible right now**. It downloads them with one click. It runs in your browser, with no server of its own, no account and no analytics. The interface is in Spanish.
+
+<p align="center">
+  <img src="./docs/imagenes/pantallas.png" alt="Three real cases: a Wikipedia photo viewer, a YouTube video and animated GIFs on Wikimedia Commons" width="900">
+</p>
+
+### Use
+
+- **On screen (default)**: **Lo que estás viendo** («what you are viewing») shows what covers the centre of the page: an Instagram reel or carousel preview, Wikipedia's photo viewer, the YouTube player. It arrives already ticked. **También en pantalla** («also on screen») lists the rest of what is visible.
+- **Filters**: En pantalla · Todo (all) · Imágenes · GIF · Vídeo. Hidden media only shows up under *Todo*.
+- **Images, GIFs and direct videos** download to `Downloads/Media Downloader/<site>/`. Images use the largest candidate of the `srcset`. GIFs include the mp4 files X uses for its GIFs.
+- **Streaming videos** (blob, HLS, DASH) and pages of **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads and Dailymotion**, plus embedded YouTube and Vimeo players on any site: **Bajar vídeo** («download video») sends them to the local **Descarga** engine (yt-dlp) at `http://127.0.0.1:5241/api/add`. On YouTube it also lists the cover image.
+- **Selection**: tick the tiles you want and press **Descargar (N)**; **↓** on a tile downloads only that one; **Elegir lo abierto** ticks just what is open.
+- **Refresh**: the panel reads again by itself when you change tab, when the URL changes and when the pointer returns to the panel. **↻ Leer** forces it.
+- **Shortcut**: `Alt+Shift+A` (change it in `chrome://extensions/shortcuts`).
+
+### How it works
+
+- **Reading**: on each read, `panel.js` injects `medios.js` and `recolector.js` into the active tab. The collector gathers `<img>` (with `srcset` and `<picture>`), `<video>` and its poster, embedded players, CSS backgrounds, links to media files and `og:image`/`og:video` tags. It drops icons and avatars smaller than 64 px and repeated URLs.
+- **What is open**: a visible dialog that covers the centre of the screen (Instagram preview, lightbox) or, failing that, the block with media at the centre. Inside it, only what is within its frame counts as visible, so the other photos of a carousel stay out. A cookie banner does not count as open.
+- **Order**: open first, then visible, then closest to the centre and largest. Up to 800 items per page.
+- **File names**: taken from the URL, cleaned of special and control characters. Only a media extension is kept (`jpg`, `png`, `gif`, `webp`, `avif`, `bmp`, `mp4`, `webm`, `mov`, `m4v`, `ogv`); anything else, such as `.exe`, gets the extension of its type.
+- **Streaming**: the extension cannot rebuild a blob or an HLS list, so it passes the page link to Descarga, which runs yt-dlp.
+- **Security**: the collector discards URLs that point to the internal network (`localhost`, `127.*`, `10.*`, `192.168.*`, `172.16-31.*`, `169.254.*` and hosts without a dot) unless they are the same host as the page, and URLs that are too large (over 8,192 characters, 2 MB for `data:` images). A web page cannot make Media Downloader request your router or a cloud metadata service. Only `http`, `https` and `data:image` URLs are accepted.
+- **Permissions**:
+  - `sidePanel`: the panel.
+  - `scripting`: inject the collector into the active tab.
+  - `downloads`: save files to `Downloads/Media Downloader/`.
+  - `<all_urls>` (host access): needed to read the active tab again when it changes, without you clicking anything. The trade-off is that Media Downloader can read any page you visit while it is installed; it only reads the active tab, only to list media, and sends nothing anywhere except the Descarga engine on your own machine, and only when you press the button.
+  - The `tabs` permission is not requested.
+
+### Limits
+
+- Without the **Descarga** engine running, Media Downloader downloads only what is direct (images, GIFs and mp4/webm files). Streaming videos and platform pages need it; if it is off, the panel says so. What yt-dlp cannot download, Media Downloader cannot either.
+- Chrome does not allow reading some pages: settings, the Web Store, PDFs and the new tab page. The panel says so.
+- Media Downloader lists what the page has loaded. Media that loads only on scroll or click shows up after you read again (**↻ Leer**).
+- On Instagram, the reel or carousel case is covered by a test with a simulated page, not against the real site, which changes often.
+- The side panel and Edge: the end-to-end tests and screenshots ran with the extension loaded in Edge.
+
+### Files
+
+| File | What it does |
+| --- | --- |
+| `manifest.json` | Manifest V3: side panel, `Alt+Shift+A` shortcut and permissions |
+| `background.js` | makes the icon open the side panel |
+| `panel.html/css/js` | the panel: filters, tiles, selection, downloads and calls to the engine |
+| `medios.js` | pure functions: platforms, best `srcset`, type, streaming, internal network, order and file names |
+| `recolector.js` | injected into the page: finds the open media and collects every item |
+| `ui.css` | base ui style |
+| `fonts/` | Archivo 800 and Chivo Mono |
+| `iconos/` | `media-downloader.svg` and the PNG icons |
+| `marca/` | logo and symbol |
+| `test/` | unit, end-to-end and screenshot scripts |
+| `docs/` | README images (`docs/imagenes/`) and the sources that generate them (`docs/fuente/`) |
+
+## Brand
+
+<p align="center">
+  <img src="./marca/imagenes/marca-portada-en.png" alt="Media Downloader" width="900">
+</p>
+
+<p align="center">
+  <img src="./marca/imagenes/marca-paleta-en.png" alt="Media Downloader: Brand" width="900">
+</p>
+
+<p align="center">
+  <a href="./marca/manual/manual-en.pdf"><b>Brand guidelines (PDF)</b></a> · <a href="./marca/logo">Wordmark, symbol, combination mark and emblem</a> · <a href="./marca">icons, illustrations, patterns and applications</a>
+</p>
+
+<p align="center">
+  <a href="./marca/video/media-downloader-en.mp4"><img src="./marca/video/media-downloader-en.webp" alt="Watch the video" width="900"></a>
+  <br><a href="./marca/video/media-downloader-en.mp4">▶ Watch the video</a>
+</p>
+
+
+**Media Downloader** is named after Media Downloader Panoptes, the giant with a hundred eyes, whose eyes ended up on the peacock's tail. The symbol is an open eye with a peacock-colored iris on a dark tile (`iconos/media-downloader.svg`, corner radius 28 of 128). Interface in the ui system: white, ink, hairlines and a single accent color.
+
+<p align="center">
+  <img src="./docs/imagenes/paleta.png" alt="Media Downloader palette: Night, Ink, Peacock, Iris, Gray, Line and Panel" width="760">
+</p>
+
+- **Palette**: logo tile `#14161F`, iris `#19B3A6`. Logo and symbol in [`marca/`](marca/).
+- **Interface**: background `#FFFFFF`, text `#2E2E30` (13.6:1), headings `#1D1D1F`, accent **peacock** `#0B7A75` (5.2:1 on white), panels `#F5F5F5`, hairlines `#E6E6E6`. Gray `#8A8A8E` (3.4:1) is only for secondary labels.
+- **Type**: Archivo 800 condensed for headings and the logo; Chivo Mono for text. Both in [`fonts/`](fonts/).
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Extension | Chrome Manifest V3, plain JavaScript, no framework or build |
+| UI | Side panel, ui CSS, Archivo and Chivo Mono |
+| Downloads | `chrome.downloads` to `Downloads/Media Downloader/<site>/`; streaming through the Descarga engine (yt-dlp) |
+| Unit tests | `node --test test/`, no dependencies |
+| End to end | Playwright with the real extension loaded in Edge |
+
+## Install
+
+1. Download `Media Downloader-1.2.0.zip` from [Releases](https://github.com/eyversd/media-downloader/releases/latest) and unzip it (or clone this repository).
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. **Load unpacked** → pick the unzipped folder.
+4. Click the Media Downloader icon or press `Alt+Shift+A` to open the panel. To download streaming videos, start **Descarga** first.
+
+Tests for the pure functions: `node --test test/`. End to end, with the real extension in Edge and real downloads: `PLAYWRIGHT_DIR=<folder with playwright> node test/e2e.mjs`. Screenshots: `PLAYWRIGHT_DIR=<folder with playwright> node test/capturas.mjs`. The README images are regenerated with `node docs/fuente/generar.mjs`.
+
+No keys or accounts live in this repository: the extension has no server of its own.
+
+## Credits and license
+
+Made by **eyversd** ([@eyversd](https://github.com/eyversd)). Archivo and Chivo Mono are open fonts (SIL OFL). Screenshots are real captures of public pages: Wikipedia (photo of a peacock by Wilfredo Rodríguez, CC0), YouTube (*Big Buck Bunny*, Blender Foundation) and Wikimedia Commons.

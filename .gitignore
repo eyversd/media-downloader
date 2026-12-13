@@ -1,0 +1,5 @@
+﻿test/datos.json
+test/capturas/
+test/*.png
+node_modules/
+*.zip

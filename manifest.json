@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Media Downloader",
+  "version": "1.2.0",
+  "description": "Todo lo que ves, descargado: imágenes, GIF y vídeos de cualquier web, empezando por lo que tienes abierto en pantalla.",
+  "icons": { "16": "iconos/media-downloader-16.png", "32": "iconos/media-downloader-32.png", "48": "iconos/media-downloader-48.png", "128": "iconos/media-downloader-128.png" },
+  "action": { "default_title": "Media Downloader", "default_icon": { "16": "iconos/media-downloader-16.png", "32": "iconos/media-downloader-32.png" } },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+A" } } },
+  "permissions": ["sidePanel", "scripting", "downloads"],
+  "host_permissions": ["<all_urls>"]
+}

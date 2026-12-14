@@ -37,15 +37,15 @@ const T = {
   es: { a: 'Todo lo que ves,', b: 'descargado.', s1: ['01 · FOTO', 'La foto que abres,', 'primero.', 'VISOR DE FOTO ABIERTO'],
     s2: ['02 · VÍDEO', 'Un vídeo abierto.', 'Un botón.', 'VÍDEO ABIERTO · YOUTUBE', 'STREAMING → MOTOR LOCAL (YT-DLP)'],
     s3: ['03 · GIF', 'Filtra.', 'Descarga.', 'FILTRO · GIF', 'GIF · 250×250 · DESCARGADO'],
-    s4: ['04 · STREAMING', 'Si se ve,', 'se baja.', 'Los vídeos en streaming van al motor local<br>Descarga (yt-dlp).', 'Y más'], ext: 'EXTENSIÓN DE CHROME' },
+    s4: ['04 · STREAMING', 'Si se ve,', 'se baja.', 'Vídeos en streaming, en la mejor calidad<br>y por trozos en paralelo.', 'Y más'], ext: 'EXTENSIÓN DE CHROME' },
   en: { a: 'Everything you see,', b: 'downloaded.', s1: ['01 · PHOTO', 'The photo you open,', 'first.', 'PHOTO VIEWER OPEN'],
     s2: ['02 · VIDEO', 'One open video.', 'One button.', 'OPEN VIDEO · YOUTUBE', 'STREAMING → LOCAL ENGINE (YT-DLP)'],
     s3: ['03 · GIF', 'Filter.', 'Download.', 'FILTER · GIF', 'GIF · 250×250 · DOWNLOADED'],
-    s4: ['04 · STREAMING', 'If you see it,', 'you get it.', 'Streaming videos go to the local engine<br>Descarga (yt-dlp).', 'And more'], ext: 'CHROME EXTENSION' },
+    s4: ['04 · STREAMING', 'If you see it,', 'you get it.', 'Streaming videos, in the best quality<br>and in parallel parts.', 'And more'], ext: 'CHROME EXTENSION' },
   zh: { a: '所见即所得，', b: '一键下载。', s1: ['01 · 图片', '你打开的照片，', '排在最前。', '照片查看器已打开'],
     s2: ['02 · 视频', '一个打开的视频。', '一个按钮。', '打开的视频 · YOUTUBE', '流媒体 → 本地引擎 (YT-DLP)'],
     s3: ['03 · GIF', '筛选。', '下载。', '筛选 · GIF', 'GIF · 250×250 · 已下载'],
-    s4: ['04 · 流媒体', '看得见，', '就下得到。', '流媒体视频交给本地引擎<br>Descarga (yt-dlp)。', '更多'], ext: 'CHROME 扩展' },
+    s4: ['04 · 流媒体', '看得见，', '就下得到。', '流媒体视频，最高画质<br>分段并行下载。', '更多'], ext: 'CHROME 扩展' },
 }[L];
 
 const OJO = (s, id = '') => `<svg width="${s}" height="${s}" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#14161f"/><g class="ojo" ${id}><path d="M14 64 C34 30 94 30 114 64 C94 98 34 98 14 64 Z" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><circle cx="64" cy="64" r="22" fill="#19b3a6"/><circle cx="64" cy="64" r="10" fill="#14161f"/><circle cx="71" cy="57" r="4" fill="#fff"/></g></svg>`;

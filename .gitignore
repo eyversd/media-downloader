@@ -1,5 +1,8 @@
-﻿test/datos.json
+test/datos.json
 test/capturas/
 test/*.png
 node_modules/
 *.zip
+motor/arrancar.bat
+motor/com.eyversd.media_downloader.json
+__pycache__/

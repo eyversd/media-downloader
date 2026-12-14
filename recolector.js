@@ -35,7 +35,7 @@
 
   const items = []
   function add(u, tipo, el, extra = {}) {
-    u = abs(u)
+    u = M.original(abs(u))
     if (!/^(https?:|data:image\/)/.test(u) && !extra.stream) return
     if (u.length > (u.startsWith('data:') ? 2e6 : 8192) || M.esRedLocal(u, location.hostname)) return // enormes o hacia la red interna
     const r = caja(el)

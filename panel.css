@@ -62,6 +62,10 @@ main h2 { font: 700 12px var(--mono); padding: 8px 0; border-top: 1px solid var(
 .ghost { padding: 24px 0; font-size: 56px; }
 .pie { display: grid; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--ink); }
 .pie p:empty { display: none; }
-.acciones { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.acciones { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .motor { flex-wrap: wrap; }
 .nav { row-gap: 6px; }
+.elegir { gap: 6px 16px; font-size: 11px; }
+.elegir button { color: var(--ink); }
+.calidad select { border: 0; border-bottom: 1px solid var(--ink); background: none; padding: 6px 2px; font-weight: 700; cursor: pointer; }
+#btn-cancelar { flex: none; text-transform: uppercase; }

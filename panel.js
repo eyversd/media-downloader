@@ -1,5 +1,5 @@
 const M = MEDIOS
-const MOTOR = 'http://127.0.0.1:5241'
+const HOST = 'com.eyversd.media_downloader'
 const $ = (s) => document.querySelector(s)
 const ETIQUETA = { imagen: 'IMG', gif: 'GIF', video: 'VÍDEO' }
 // ?tab=<id> fija la pestaña (pruebas); en el panel lateral se sigue a la pestaña activa.
@@ -47,6 +47,15 @@ async function leer() {
     return
   }
   if (mio !== turno) return
+  const clave = `listas-${tab.id}`
+  // Nada hacia la red interna: ni siquiera si lo pidió la propia página.
+  nuevo.listas = ((await chrome.storage.session.get(clave))[clave] || []).filter((l) => !M.esRedLocal(l.url, nuevo.host))
+  if (mio !== turno) return
+  nuevo.clave = clave
+  // Reproductor que no está a la vista del recolector (iframe de otra web): su lista de vídeo lo delata.
+  if (nuevo.listas.length && !nuevo.enlace && !nuevo.items.some((i) => i.stream)) {
+    nuevo.items.unshift({ stream: true, tipo: 'video', url: nuevo.pagina, pagina: nuevo.pagina, foco: false, visible: true, ancho: 0, alto: 0 })
+  }
   const otraPagina = !datos || datos.pagina !== nuevo.pagina
   datos = nuevo
   if (otraPagina || !tocado) {
@@ -144,7 +153,7 @@ function pintar() {
   $('#vacio').hidden = !!lista.length
   if (!lista.length) $('#vacio-txt').textContent = filtro === 'pantalla' ? 'Nada a la vista: prueba «Todo».' : 'No hay medios de este tipo aquí.'
   $('#cuenta').textContent = `${datos.items.length} medios`
-  $('#btn-foco').disabled = !datos.items.some((i) => i.foco)
+  $('#elegir [data-e="foco"]').disabled = !datos.items.some((i) => i.foco)
   contar()
 }
 
@@ -154,19 +163,51 @@ function contar() {
   $('#btn-bajar').disabled = !elegidos.size || !datos
 }
 
-async function motor(urls) {
-  let ok = 0
-  for (const url of new Set(urls)) {
-    if (!/^https?:\/\//.test(url)) continue
-    try {
-      const r = await fetch(`${MOTOR}/api/add`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: url, options: { mode: 'video' } }) })
-      if (!r.ok) return estado(`El motor de Descarga respondió con error ${r.status}${ok ? ` (${ok} ya enviados)` : ''}.`)
-      ok++
-    } catch {
-      return estado(`El motor de Descarga está apagado: ábrelo y vuelve a intentarlo${ok ? ` (${ok} ya enviados)` : ''}.`)
-    }
+const FALTA_MOTOR = 'falta instalar el motor de vídeo: abre motor\\instalar.bat una vez y repite'
+
+/** Baja vídeos con el motor nativo: Chrome lo arranca al conectar, no hay nada que encender. */
+function motor(pedidos, p) {
+  return new Promise((listo) => {
+    const avances = pedidos.map(() => ({ bytes: 0, total: 0 })), pendientes = new Set(pedidos.keys())
+    const archivos = [], fallos = []
+    const puerto = chrome.runtime.connectNative(HOST)
+    const acabar = () => { $('#btn-cancelar').hidden = true; puerto.disconnect(); listo({ archivos, fallos }) }
+    const sumar = (k) => avances.reduce((n, a) => n + a[k], 0)
+    puerto.onMessage.addListener((m) => {
+      if (!pendientes.has(m.id)) return
+      if (m.estado === 'progreso') {
+        if (m.fase === 'uniendo') { if (pendientes.size === 1) p.texto('Uniendo vídeo y audio…'); return }
+        avances[m.id] = m
+      } else {
+        pendientes.delete(m.id)
+        if (m.estado === 'listo') { archivos.push(...m.archivos); avances[m.id].bytes = avances[m.id].total } else fallos.push({ n: m.id, error: m.error })
+        if (!pendientes.size) return acabar()
+      }
+      p.avance(sumar('bytes'), avances.every((a) => a.total) ? sumar('total') : 0, pedidos.length - pendientes.size)
+    })
+    puerto.onDisconnect.addListener(() => {
+      const motivo = chrome.runtime.lastError?.message || ''
+      const error = /not found|forbidden/i.test(motivo) ? FALTA_MOTOR : 'el motor de vídeo se cerró: abre motor\\instalar.bat para repararlo'
+      for (const n of pendientes) fallos.push({ n, error })
+      acabar()
+    })
+    $('#btn-cancelar').onclick = () => { for (const n of pendientes) puerto.postMessage({ cancelar: n }) }
+    $('#btn-cancelar').hidden = false
+    pedidos.forEach((x, id) => puerto.postMessage({ id, ...x }))
+  })
+}
+
+/** Lo que el motor necesita saber de un vídeo. Se arma antes de empezar: cambiar de pestaña no lo altera. */
+function pedido(i) {
+  const suya = i.stream && (i.pagina === datos.pagina || datos.items.filter((x) => x.stream).length === 1)
+  const listas = suya ? datos.listas : []
+  return {
+    url: i.stream ? i.pagina : i.url,
+    manifiestos: listas.map((l) => l.url),
+    pagina: /^https?:/.test(listas.at(-1)?.de) && new URL(listas.at(-1).de).origin !== new URL(datos.pagina).origin ? `${listas.at(-1).de}/` : datos.pagina,
+    titulo: i.nombre?.replace(/\.\w+$/, '') || datos.titulo, sitio: datos.host.replace(/^www\./, ''),
+    calidad: $('#calidad').value, varios: !!M.plataforma(i.pagina),
   }
-  return estado(`${ok} vídeo${ok === 1 ? '' : 's'} enviado${ok === 1 ? '' : 's'} a Descarga.`)
 }
 
 const PARALELAS = 8
@@ -175,13 +216,13 @@ const SIN_DATOS_MS = 30000, MAX_EN_ZIP = 500 * 1048576 // más grande: lo baja C
 let bajando = false, ocultar = null
 
 /** Tarjeta de progreso del pie: vista previa, barra y cifras en vivo. */
-function barra(lista) {
+function barra(lista, titulo) {
   const t0 = performance.now(), caja = $('#bajada')
   clearTimeout(ocultar)
   caja.hidden = false
   caja.className = 'bajada'
   $('#bajada-vista').replaceChildren(vista(lista.find((i) => i.tipo === 'video') || lista[0], true))
-  $('#bajada-titulo').textContent = lista.length > 1 ? `Comprimiendo ${lista.length} archivos en un ZIP` : 'Descargando'
+  $('#bajada-titulo').textContent = titulo
   $('#btn-bajar').classList.add('cargando')
   $('#btn-bajar').disabled = true
   $('#btn-bajar').textContent = 'Descargando…'
@@ -193,6 +234,7 @@ function barra(lista) {
   }
   pintarBarra(null, 'Empezando…')
   return {
+    texto: (t) => pintarBarra(100, t),
     avance(bytes, total, hechos = 0) {
       const vel = bytes / Math.max(0.25, (performance.now() - t0) / 1000)
       const pct = total ? Math.min(100, Math.round((bytes / total) * 100)) : lista.length > 1 ? Math.round((hechos / lista.length) * 100) : null
@@ -329,45 +371,64 @@ async function bajar(items) {
   if (bajando) return
   bajando = true
   // Sin esta carpeta fijada antes, cambiar de pestaña mientras se resuelve cambiaría el destino.
-  const carpeta = `Media Downloader/${datos.host.replace(/^www\./, '') || 'pagina'}`
+  const carpeta = `Media Downloader/${datos.host.replace(/^www\./, '') || 'pagina'}`, deInstagram = enInstagram()
+  const avisos = []
   $('#btn-bajar').disabled = true
-  items = await resolver(items)
-  bajando = false
-  const directos = items.filter((i) => !i.stream)
-  const streams = items.filter((i) => i.stream).map((i) => i.pagina)
-  let aviso = ''
-  if (directos.length) {
-    bajando = true
-    const p = barra(directos)
-    let ok = true
-    try {
-      aviso = directos.length === 1 ? await uno(directos[0], carpeta, p) : await varios(directos, carpeta, p)
-    } catch (e) {
-      ok = false
-      aviso = `La descarga falló (${e.message}).`
+  try {
+    const pedidos = new Map(items.map((i) => [i, pedido(i)]))
+    items = await resolver(items)
+    const videos = items.filter((i) => i.stream || i.tipo === 'video')
+    const directos = items.filter((i) => !videos.includes(i))
+    if (videos.length) {
+      const p = barra(videos, videos.length > 1 ? `Bajando ${videos.length} vídeos` : 'Bajando vídeo')
+      const { archivos, fallos } = await motor(videos.map((i) => pedidos.get(i) || pedido(i)), p)
+      // Un vídeo con archivo propio no depende del motor (ni de que el sitio lo acepte): lo baja Chrome.
+      const propios = fallos.filter((f) => !videos[f.n].stream && f.error !== 'cancelada')
+      directos.push(...propios.map((f) => videos[f.n]))
+      const perdidos = fallos.filter((f) => !propios.includes(f))
+      if (archivos.length) avisos.push(`${archivos.length} vídeo${archivos.length === 1 ? '' : 's'} en Descargas/${carpeta}.`)
+      for (const e of new Set(perdidos.map((f) => f.error))) avisos.push(`No se pudo: ${e}.`)
+      if (deInstagram && perdidos.some((f) => M.instagram(videos[f.n].pagina))) avisos.push('Instagram no entregó el vídeo: abre tu sesión en esa pestaña y repite.')
+      p.fin(!perdidos.length, avisos.join(' ') || 'Lo baja Chrome…')
     }
-    bajando = false
-    p.fin(ok, aviso)
-  }
-  let avisoMotor = streams.length ? await motor(streams) : ''
-  if (enInstagram() && streams.some((u) => M.instagram(u))) avisoMotor = `Instagram no entregó el vídeo: abre tu sesión en esa pestaña y repite. ${avisoMotor}`
-  estado(`${aviso} ${avisoMotor}`.trim())
+    if (directos.length) {
+      const p = barra(directos, directos.length > 1 ? `Comprimiendo ${directos.length} archivos en un ZIP` : 'Descargando')
+      let ok = true, aviso
+      try {
+        aviso = directos.length === 1 ? await uno(directos[0], carpeta, p) : await varios(directos, carpeta, p)
+      } catch (e) {
+        ok = false
+        aviso = `La descarga falló (${e.message}).`
+      }
+      avisos.push(aviso)
+      p.fin(ok, aviso)
+    }
+  } catch (e) { avisos.push(`La descarga falló (${e.message}).`) } finally { bajando = false }
+  $('#btn-bajar').classList.remove('cargando')
+  estado(avisos.join(' '))
   contar()
 }
 
+function filtrar(f) {
+  filtro = f
+  for (const x of $('#filtros').children) x.classList.toggle('is-active', x.dataset.f === f)
+  pintar()
+}
 $('#filtros').onclick = (e) => {
   const b = e.target.closest('button[data-f]')
-  if (!b || !datos) return
-  filtro = b.dataset.f
-  for (const x of $('#filtros').children) x.classList.toggle('is-active', x === b)
-  pintar()
+  if (b && datos) filtrar(b.dataset.f)
 }
-$('#btn-foco').onclick = () => {
+// Elegir cambia también el filtro: lo elegido queda siempre a la vista.
+$('#elegir').onclick = (e) => {
+  const que = e.target.closest('button[data-e]')?.dataset.e
+  if (!que || !datos) return
   tocado = true
   elegidos.clear()
-  datos.items.filter((i) => i.foco).forEach((i) => elegidos.add(i.url))
-  pintar()
+  datos.items.filter((i) => que === 'todo' || (que === 'foco' ? i.foco : i.tipo === que)).forEach((i) => elegidos.add(i.url))
+  filtrar(que === 'foco' ? 'pantalla' : que === 'nada' ? filtro : que)
 }
+$('#calidad').value = localStorage.calidad || 'max'
+$('#calidad').onchange = (e) => { localStorage.calidad = e.target.value }
 $('#btn-bajar').onclick = () => bajar(datos.items.filter((i) => elegidos.has(i.url)))
 $('#btn-leer').onclick = () => escanear(true)
 
@@ -378,5 +439,7 @@ chrome.tabs.onUpdated.addListener((id, cambio, tab) => {
 // Al volver al panel se relee: refleja lo que se ve en ese momento (reel o foto del carrusel actual).
 document.addEventListener('pointerenter', () => { if (Date.now() - ultimo > 1000) escanear() })
 window.addEventListener('focus', () => escanear())
+// El vídeo empezó a sonar después de leer la página: aparece solo.
+chrome.storage.session.onChanged.addListener((c) => { if (datos && c[datos.clave] && !datos.listas.length) escanear() })
 
 escanear(true)

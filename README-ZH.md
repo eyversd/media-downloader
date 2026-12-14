@@ -5,7 +5,7 @@
 <p align="center">
   <b>看到的一切，直接下载。</b><br>
   <i>任意网页上的图片、GIF 和视频，先从屏幕上打开的内容开始。</i><br>
-  <sub>版本 1.3.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">下载</a></sub>
+  <sub>版本 1.4.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">下载</a></sub>
 </p>
 
 <p align="center">
@@ -34,8 +34,9 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 - **屏幕上（默认）**：**Lo que estás viendo**（你正在看的）显示遮住页面中心的内容：Instagram 短视频或轮播的预览、Wikipedia 的图片查看器、YouTube 播放器。它默认已勾选。**También en pantalla**（屏幕上的其他内容）列出其余可见内容。
 - **筛选**：En pantalla（屏幕上）· Todo（全部）· Imágenes（图片）· GIF · Vídeo（视频）。隐藏的内容只在 *Todo* 中出现。
 - **图片、GIF 和直链视频** 保存到 `下载/Media Downloader/<网站>/`。图片取 `srcset` 中最大的候选。GIF 包括 X 用作 GIF 的 mp4 文件。
-- **流媒体视频**（blob、HLS、DASH）以及 **YouTube、Instagram、TikTok、X、Facebook、Vimeo、Twitch、Reddit、Pinterest、Threads 和 Dailymotion** 的页面，还有任意网站中嵌入的 YouTube 和 Vimeo 播放器：**Bajar vídeo**（下载视频）会把它们发送到本地的 **Descarga** 引擎（yt-dlp），地址为 `http://127.0.0.1:5241/api/add`。在 YouTube 上还会列出封面图。**Instagram** 视频使用标签页中已登录的会话直接下载为 MP4，无需引擎；如果 Instagram 没有响应，则改用引擎。
-- **选择**：勾选想要的缩略图，按 **Descargar (N)**（下载）；缩略图上的 **↓** 只下载这一项；**Elegir lo abierto**（选择已打开的）只勾选已打开的内容。
+- **视频**：任何网站的视频（不限社交网络）都交给自带的引擎（yt-dlp + ffmpeg），由浏览器自动启动和关闭。支持直链文件、HLS 和 DASH 流、嵌入的外站播放器，以及 YouTube、Instagram、TikTok、X、Facebook、Vimeo、Twitch、Reddit、Pinterest、Threads、Dailymotion 和 yt-dlp 支持的其他网站。每个视频最多分 16 段并行下载，同时下载三个视频，最后合并。**Instagram** 使用标签页中已登录的会话。
+- **画质**（Calidad）：默认最高画质，也可限制为 4K 至 360p，并会记住选择。
+- **选择**：勾选想要的缩略图，按 **Descargar (N)**（下载）；缩略图上的 **↓** 只下载这一项。**Elegir**（选择）可一键勾选已打开的、全部、仅视频、仅图片或全不选。
 - **刷新**：切换标签页、URL 变化以及鼠标回到面板时，面板会自动重新读取。**↻ Leer**（读取）可强制刷新。
 - **快捷键**：`Alt+Shift+A`（可在 `chrome://extensions/shortcuts` 修改）。
 
@@ -45,18 +46,22 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 - **已打开的内容**：遮住屏幕中心的可见对话框（Instagram 预览、灯箱），否则取位于中心、含有媒体的区块。其中只有落在其边框内的内容才算可见，因此轮播中的其他照片不会计入。Cookie 提示不算已打开。
 - **排序**：先已打开，再可见，然后是离中心更近、尺寸更大的。每个页面最多 800 项。
 - **文件名**：取自 URL，去掉特殊字符和控制字符。只保留媒体扩展名（`jpg`、`png`、`gif`、`webp`、`avif`、`bmp`、`mp4`、`webm`、`mov`、`m4v`、`ogv`）；其他扩展名（如 `.exe`）会被替换为其类型对应的扩展名。
-- **流媒体**：扩展无法还原 blob 或 HLS 列表，所以把页面链接交给 Descarga，由 yt-dlp 处理。
+- **流媒体**：`background.js` 在内存中记录每个标签页请求的 HLS/DASH 列表；当 yt-dlp 不认识该网站时，引擎会下载这些列表。引擎通过 Native Messaging 通信：不开放任何端口，只有本扩展能使用它。
 - **安全**：收集器会丢弃指向内网的 URL（`localhost`、`127.*`、`10.*`、`192.168.*`、`172.16-31.*`、`169.254.*` 以及不含点的主机名），除非它与页面是同一主机；过大的 URL（超过 8,192 个字符，`data:` 图片为 2 MB）也会被丢弃。网页无法让 Media Downloader 去请求你的路由器或云元数据服务。只接受 `http`、`https` 和 `data:image` 的 URL。
 - **权限**：
   - `sidePanel`：侧边栏。
   - `scripting`：把收集器注入当前标签页。
   - `downloads`：把文件保存到 `下载/Media Downloader/`。
-  - `<all_urls>`（站点访问）：标签页变化时无需你点击即可重新读取当前标签页，因此需要它。代价是：安装期间 Media Downloader 可以读取你访问的任何页面；它只读取当前标签页，只用于列出媒体，除了你自己电脑上的 Descarga 引擎，以及在下载 Instagram 视频时把其编号发给 Instagram 本身（均仅在你按下按钮时）之外，不会向任何地方发送任何内容。
+  - `nativeMessaging`：与你电脑上的引擎通信。
+  - `webRequest`：查看页面请求了哪些视频列表。只观察，不修改也不拦截。
+  - `storage`：在内存中保存这些列表，直到页面变化或浏览器关闭。
+  - `<all_urls>`（站点访问）：标签页变化时无需你点击即可重新读取当前标签页，因此需要它。代价是：安装期间 Media Downloader 可以读取你访问的任何页面；它只列出媒体和视频流，除了你自己电脑上的引擎，以及在下载 Instagram 视频时把其编号发给 Instagram 本身（均仅在你按下按钮时）之外，不会向任何地方发送任何内容。
   - 不请求 `tabs` 权限。
 
 ### 限制
 
-- 如果 **Descarga** 引擎没有运行，Media Downloader 只能下载直链内容（图片、GIF 以及 mp4/webm 文件）。流媒体视频和各平台页面需要它；引擎关闭时，面板会提示。yt-dlp 下载不了的，Media Downloader 也下载不了。
+- 引擎需要 Windows、Python、ffmpeg，并运行一次 `motor\instalar.bat`。没有它时，图片、GIF 和 mp4/webm 直链文件仍可下载，面板会提示缺少什么。
+- 无法下载受 DRM 保护的视频（Netflix、Disney+ 等）、直播，以及需要登录网站才能观看的视频（Instagram 除外）。Vimeo 的许多视频现在也要求登录。
 - Chrome 不允许读取某些页面：设置页、应用商店、PDF 和新标签页。面板会给出提示。
 - Media Downloader 列出的是页面已经加载的内容。只在滚动或点击后才加载的内容，需要再次读取（**↻ Leer**）后才会出现。
 - Instagram 需要已登录的会话，否则返回 401。自动测试使用模拟页面；真实网站已用两个短视频手动验证，可能随时变动。
@@ -67,7 +72,8 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 | 文件 | 作用 |
 | --- | --- |
 | `manifest.json` | Manifest V3：侧边栏、`Alt+Shift+A` 快捷键和权限 |
-| `background.js` | 让图标打开侧边栏 |
+| `background.js` | 让图标打开侧边栏，并记录每个标签页的视频列表 |
+| `motor/` | 视频引擎（`motor.py`）、安装程序和测试 |
 | `panel.html/css/js` | 面板：筛选、缩略图、选择、下载以及对引擎的调用 |
 | `medios.js` | 纯函数：平台、最佳 `srcset`、类型、流媒体、内网、排序和文件名 |
 | `recolector.js` | 注入页面：定位已打开的媒体并收集所有项目 |
@@ -75,7 +81,7 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 | `fonts/` | Archivo 800 和 Chivo Mono |
 | `iconos/` | `media-downloader.svg` 和 PNG 图标 |
 | `marca/` | Logo 和标志 |
-| `test/` | 单元测试、端到端测试和截图脚本 |
+| `test/` | 单元测试、端到端测试、真实网站测试和截图脚本 |
 | `docs/` | README 图片（`docs/imagenes/`）及生成它们的源文件（`docs/fuente/`） |
 
 ## 品牌
@@ -114,18 +120,21 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 | --- | --- |
 | 扩展 | Chrome Manifest V3，原生 JavaScript，无框架、无构建 |
 | 界面 | 侧边栏、ui CSS、Archivo 和 Chivo Mono |
-| 下载 | `chrome.downloads` 保存到 `下载/Media Downloader/<网站>/`；流媒体通过 Descarga 引擎（yt-dlp） |
+| 下载 | `chrome.downloads` 和通过 Native Messaging 通信的 Python 引擎（yt-dlp、ffmpeg），保存到 `下载/Media Downloader/<网站>/` |
 | 单元测试 | `node --test test/`，无依赖 |
 | 端到端 | Playwright，在 Edge 中加载真实扩展 |
 
 ## 安装
 
-1. 从 [Releases](https://github.com/eyversd/media-downloader/releases/latest) 下载 `media-downloader-1.3.0.zip` 并解压（或克隆本仓库）。
+1. 从 [Releases](https://github.com/eyversd/media-downloader/releases/latest) 下载 `media-downloader-1.4.0.zip` 并解压（或克隆本仓库）。
 2. 打开 `chrome://extensions` 并开启 **开发者模式**。
 3. **加载已解压的扩展程序** → 选择解压后的文件夹。
-4. 点击 Media Downloader 图标或按 `Alt+Shift+A` 打开面板。要下载流媒体视频，请先启动 **Descarga**。
+4. 要下载视频，请运行一次 `motor\instalar.bat`（需要 [Python](https://www.python.org/downloads/)），然后重新加载扩展。无需保持任何程序运行。
+5. 点击 Media Downloader 图标或按 `Alt+Shift+A` 打开面板。
 
-纯函数测试：`node --test test/`。端到端（在 Edge 中加载真实扩展并进行真实下载）：`PLAYWRIGHT_DIR=<含 playwright 的文件夹> node test/e2e.mjs`。截图：`PLAYWRIGHT_DIR=<含 playwright 的文件夹> node test/capturas.mjs`。README 图片用 `node docs/fuente/generar.mjs` 重新生成。
+从 1.4.0 升级：扩展现在使用固定 ID，请先移除旧版本，再重新加载文件夹。
+
+纯函数测试：`node --test test/`。引擎：`python motor/test_motor.py`。端到端（在 Edge 中加载真实扩展并进行真实下载）：`PLAYWRIGHT_DIR=<含 playwright 的文件夹> node test/e2e.mjs`。在十个真实网站上测试：`PLAYWRIGHT_DIR=<含 playwright 的文件夹> node test/sitios.mjs`。截图：`PLAYWRIGHT_DIR=<含 playwright 的文件夹> node test/capturas.mjs`。README 图片用 `node docs/fuente/generar.mjs` 重新生成。
 
 本仓库中没有任何密钥或账号：扩展没有自己的服务器。
 

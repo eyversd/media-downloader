@@ -26,7 +26,7 @@ const T = {
     chips: ['On screen', 'No account', 'No analytics'],
     casos: [
       ['01 · Wikipedia', 'Photo viewer', 'With the viewer open, its photo comes first under “Lo que estás viendo” (what you are viewing), already ticked.'],
-      ['02 · YouTube', 'Open video', '“Bajar vídeo” sends it to the Descarga engine. The cover and thumbnails download directly.'],
+      ['02 · YouTube', 'Open video', '“Bajar vídeo” gets it in the best quality, in parallel parts. The cover and thumbnails download directly.'],
       ['03 · Commons', 'Animated GIFs', 'The page’s GIF is marked as what you are viewing: 250×250, ready to download.'],
     ],
     pal: ['Night', 'Ink', 'Peacock', 'Iris', 'Gray', 'Line', 'Panel'],
@@ -37,7 +37,7 @@ const T = {
     chips: ['En pantalla', 'Sin cuenta', 'Sin analítica'],
     casos: [
       ['01 · Wikipedia', 'Visor de fotos', 'Con el visor abierto, su foto sale arriba en «Lo que estás viendo» y ya viene marcada.'],
-      ['02 · YouTube', 'Vídeo abierto', '«Bajar vídeo» lo manda al motor de Descarga. La portada y las miniaturas se bajan directas.'],
+      ['02 · YouTube', 'Vídeo abierto', '«Bajar vídeo» lo baja en la mejor calidad, por trozos en paralelo. La portada y las miniaturas se bajan directas.'],
       ['03 · Commons', 'GIF animados', 'El GIF de la página queda marcado como lo que estás viendo: 250×250, listo para bajar.'],
     ],
     pal: ['Noche', 'Tinta', 'Pavo real', 'Iris', 'Gris', 'Filete', 'Panel'],
@@ -48,7 +48,7 @@ const T = {
     chips: ['屏幕上', '无需账号', '无统计'],
     casos: [
       ['01 · Wikipedia', '图片查看器', '打开查看器后，它的照片会排在「Lo que estás viendo」（你正在看的）最前面，并已勾选。'],
-      ['02 · YouTube', '已打开的视频', '「Bajar vídeo」把它交给 Descarga 引擎。封面和缩略图直接下载。'],
+      ['02 · YouTube', '已打开的视频', '「Bajar vídeo」以最高画质分段并行下载。封面和缩略图直接下载。'],
       ['03 · Commons', 'GIF 动图', '页面上的 GIF 会被标为你正在看的内容：250×250，可直接下载。'],
     ],
     pal: ['夜', '墨', '孔雀', '虹膜', '灰', '线', '面板'],

@@ -17,7 +17,7 @@ var MEDIOS = (() => {
 
   function url(u) { try { return new URL(u) } catch { return null } }
 
-  /** Plataforma cuyo vídeo solo baja entero con yt-dlp (el motor de Descarga), o null. */
+  /** Plataforma cuyo vídeo solo baja entero con yt-dlp (el motor), o null. */
   function plataforma(u) {
     const p = url(u)
     if (!p || !/^https?:$/.test(p.protocol)) return null
@@ -63,6 +63,14 @@ var MEDIOS = (() => {
         (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
     }
     return !h.includes('.') || /(^|\.)(localhost|internal|local|lan|home\.arpa)$/.test(h)
+  }
+
+  /** La versión original de una foto de X; el resto de las URL se queda igual. */
+  function original(u) {
+    const p = url(u)
+    if (p?.hostname !== 'pbs.twimg.com' || !p.pathname.startsWith('/media/') || !p.searchParams.has('name')) return u
+    p.searchParams.set('name', 'orig')
+    return p.href
   }
 
   /** Vídeo que no es un archivo (blob de MSE o lista HLS/DASH): solo lo baja entero el motor. */
@@ -116,6 +124,6 @@ var MEDIOS = (() => {
     return w > 0 && h > 0 && w * h >= 0.8 * b.width * b.height
   }
 
-  return { plataforma, mejorSrcset, tipoDe, esRedLocal, esStreaming, instagram, videosInstagram, miniaturaYouTube, ordenar, nombreArchivo, cubre }
+  return { plataforma, mejorSrcset, original, tipoDe, esRedLocal, esStreaming, instagram, videosInstagram, miniaturaYouTube, ordenar, nombreArchivo, cubre }
 })()
 if (typeof module !== 'undefined') module.exports = MEDIOS

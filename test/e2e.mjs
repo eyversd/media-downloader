@@ -25,8 +25,18 @@ try {
   await ctx.route(/youtube\.com|twimg\.com|cdn\.x/, (r) => r.fulfill({ status: 204 }))
   const clip = await readFile(join(RAIZ, 'test', 'clip.mp4'))
   await ctx.route(`${IG}/img/clip.mp4`, (r) => r.fulfill({ contentType: 'video/mp4', body: clip }))
-  const pedidos = []
-  await ctx.route('http://127.0.0.1:5241/api/add', (r) => { pedidos.push(r.request().postDataJSON()); r.fulfill({ json: { added: 1 } }) })
+  // Motor simulado: anota lo que recibe; los .mp4 los rechaza para comprobar que entonces los baja Chrome.
+  const simular = (p) => p.evaluate(() => {
+    window.__pedidos = []
+    chrome.runtime.connectNative = () => {
+      let oir
+      return { disconnect() {}, onDisconnect: { addListener() {} }, onMessage: { addListener: (f) => { oir = f } }, postMessage(m) {
+        window.__pedidos.push(m)
+        setTimeout(() => { oir({ id: m.id, estado: 'progreso', bytes: 1, total: 2, fase: 'bajando' }); oir(m.url.endsWith('.mp4') ? { id: m.id, estado: 'error', error: 'x' } : { id: m.id, estado: 'listo', archivos: ['C:/v.mp4'] }) }, 20)
+      } }
+    }
+  })
+  const pedidosDe = (p) => p.evaluate(() => window.__pedidos)
 
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker')
   const ID = new URL(sw.url()).host
@@ -39,6 +49,7 @@ try {
   const tabId = await panel.evaluate(async () => (await chrome.tabs.query({ url: 'https://www.instagram.com/*' }))[0].id)
   await panel.goto(`chrome-extension://${ID}/panel.html?tab=${tabId}`)
   await panel.waitForSelector('#grid-foco .tile')
+  await simular(panel)
 
   // Por defecto: lo que está en pantalla, con lo abierto primero y ya elegido.
   assert.equal(await panel.textContent('#filtros .is-active'), 'En pantalla')
@@ -90,7 +101,7 @@ try {
   assert.equal(zip.length, directos, 'todo lo elegido dentro del ZIP')
   assert.ok(zip.every(([, t]) => t === png.length), 'cada archivo entero')
   assert.equal(await panel.getAttribute('#barra', 'aria-valuenow'), '100')
-  assert.ok(pedidos.some((p) => p.text === `${IG}/p/ABC123/`), 'sin respuesta de Instagram, el reel elegido va al motor')
+  assert.ok((await pedidosDe(panel)).some((p) => p.url === `${IG}/p/ABC123/` && p.calidad === 'max' && p.varios), 'sin respuesta de Instagram, el reel elegido va al motor')
 
   // Uno solo: descarga directa de Chrome con su barra en vivo.
   await panel.locator('#grid-foco .tile .uno').first().click()
@@ -98,18 +109,35 @@ try {
   assert.ok(!(await panel.evaluate(() => window.__nombres.at(-1))).endsWith('.zip'))
 
   await panel.click('#motor-btn')
-  await panel.waitForFunction(() => /enviado/.test(document.querySelector('#estado').textContent))
-  assert.deepEqual(pedidos.at(-1), { text: `${IG}/p/ABC123/`, options: { mode: 'video' } }, 'el reel abierto va al motor')
+  await panel.waitForFunction(() => /1 vídeo en Descargas/.test(document.querySelector('#estado').textContent))
+  assert.equal((await pedidosDe(panel)).at(-1).url, `${IG}/p/ABC123/`, 'el reel abierto va al motor')
 
-  // Con la sesión abierta, Instagram da el MP4: baja directo y el motor no recibe nada.
-  const antes = pedidos.length
+  // Con la sesión abierta, Instagram da el MP4: el motor recibe el archivo y, si falla, lo baja Chrome.
   await ctx.route(`${IG}/api/v1/media/**`, (r) => {
     assert.match(r.request().url(), /\/media\/17522103\/info\/$/)
     r.fulfill({ json: { items: [{ video_versions: [{ width: 720, url: `${IG}/img/clip.mp4` }] }] } })
   })
   await panel.click('#motor-btn')
   await panel.waitForFunction(() => window.__nombres.at(-1).endsWith('/instagram-ABC123.mp4') && /Guardado/.test(document.querySelector('#estado').textContent), null, { timeout: 15000 })
-  assert.equal(pedidos.length, antes, 'con sesión no hace falta el motor')
+  assert.match((await pedidosDe(panel)).at(-1).url, /clip\.mp4$/)
+
+  // Elegir por tipo: marca solo eso y lo deja a la vista.
+  for (const [que, tipos] of [['video', ['video']], ['imagen', ['imagen']], ['todo', ['gif', 'imagen', 'video']], ['nada', []]]) {
+    await panel.click(`#elegir [data-e="${que}"]`)
+    assert.deepEqual(await panel.evaluate(() => [...new Set(datos.items.filter((i) => elegidos.has(i.url)).map((i) => i.tipo))].sort()), tipos, `elegir ${que}`)
+    assert.equal(await panel.locator('.tile[aria-checked="true"]').count(), await panel.evaluate(() => elegidos.size), 'lo elegido está a la vista')
+  }
+  // La calidad elegida se recuerda y llega al motor; sin el motor instalado se dice qué hacer.
+  await panel.selectOption('#calidad', '720')
+  assert.equal(await panel.evaluate(() => localStorage.calidad), '720')
+  const sinMotor = await panel.evaluate(async () => {
+    chrome.runtime.connectNative = () => ({ disconnect() {}, postMessage() {}, onMessage: { addListener() {} }, onDisconnect: { addListener: (f) => setTimeout(() => {
+      Object.defineProperty(chrome.runtime, 'lastError', { value: { message: 'Specified native messaging host not found.' }, configurable: true }); f(); delete chrome.runtime.lastError
+    }) } })
+    await bajar([{ stream: true, tipo: 'video', url: 'https://example.com/v', pagina: 'https://example.com/v' }])
+    return document.querySelector('#estado').textContent
+  })
+  assert.match(sinMotor, /instalar\.bat/)
 
   await panel.click('#filtros [data-f="todo"]')
   assert.equal(await panel.textContent('#titulo-resto'), 'Resto de la página')
@@ -125,12 +153,15 @@ try {
   await pagina.goto(`${IG}/usuario/?sin-modal`)
   await panel.waitForFunction(() => datos && datos.pagina.includes('sin-modal'), null, { timeout: 5000 })
   assert.ok(!(await panel.evaluate(() => datos.items.some((i) => i.foco && i.url.includes('logo-cookies')))), 'el aviso de cookies no es lo abierto')
+  await panel.waitForFunction(() => datos.listas[0]?.url === 'https://cdn.x/hls/playlist.m3u8', null, { timeout: 5000 }) // se anota la lista HLS que pidió la página
+  assert.equal(await panel.isVisible('#motor'), true, 'y se ofrece aunque su reproductor no esté a la vista')
+  await panel.evaluate(async () => { await chrome.storage.session.clear(); await leer() })
   assert.equal(await panel.isVisible('#motor'), false, 'un <video> vacío no ofrece «Bajar vídeo»')
 
   // Navegar en la pestaña relee el panel sola (sin pulsar nada).
   await pagina.goto(`${IG}/reel/XYZ789/`)
   await panel.waitForFunction(() => /XYZ789/.test(document.querySelector('#motor-url').textContent), null, { timeout: 5000 })
-  console.log('E2E OK (extensión real) ·', elegidos, 'elegidos · motor', pedidos.length, 'pedidos')
+  console.log('E2E OK (extensión real) ·', elegidos, 'elegidos')
 } finally {
   await ctx.close()
   await rm(perfil, { recursive: true, force: true })

@@ -5,7 +5,7 @@
 <p align="center">
   <b>Everything you see, downloaded.</b><br>
   <i>Images, GIFs and videos from any web page, starting with what is open on screen.</i><br>
-  <sub>Version 1.3.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Download</a></sub>
+  <sub>Version 1.4.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Download</a></sub>
 </p>
 
 <p align="center">
@@ -34,8 +34,9 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 - **On screen (default)**: **Lo que estás viendo** («what you are viewing») shows what covers the centre of the page: an Instagram reel or carousel preview, Wikipedia's photo viewer, the YouTube player. It arrives already ticked. **También en pantalla** («also on screen») lists the rest of what is visible.
 - **Filters**: En pantalla · Todo (all) · Imágenes · GIF · Vídeo. Hidden media only shows up under *Todo*.
 - **Images, GIFs and direct videos** download to `Downloads/Media Downloader/<site>/`. Images use the largest candidate of the `srcset`. GIFs include the mp4 files X uses for its GIFs.
-- **Streaming videos** (blob, HLS, DASH) and pages of **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads and Dailymotion**, plus embedded YouTube and Vimeo players on any site: **Bajar vídeo** («download video») sends them to the local **Descarga** engine (yt-dlp) at `http://127.0.0.1:5241/api/add`. On YouTube it also lists the cover image. **Instagram** videos download directly as MP4 with the session already open in the tab, without the engine; if Instagram does not answer, the engine is tried.
-- **Selection**: tick the tiles you want and press **Descargar (N)**; **↓** on a tile downloads only that one; **Elegir lo abierto** ticks just what is open.
+- **Videos** from any site, social or not, go to the bundled engine (yt-dlp + ffmpeg), which the browser starts and stops by itself: direct files, HLS and DASH streams, players embedded from another site and pages of YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads, Dailymotion and the rest yt-dlp knows. Each video downloads in up to 16 parallel parts, three videos at a time, and is joined at the end. **Instagram** uses the session already open in the tab.
+- **Quality** (*Calidad*): the best available by default, or a limit from 4K to 360p. It is remembered.
+- **Selection**: tick the tiles you want and press **Descargar (N)**; **↓** on a tile downloads only that one. **Elegir** ticks in one click what is open, everything, only videos, only images or nothing.
 - **Refresh**: the panel reads again by itself when you change tab, when the URL changes and when the pointer returns to the panel. **↻ Leer** forces it.
 - **Shortcut**: `Alt+Shift+A` (change it in `chrome://extensions/shortcuts`).
 
@@ -45,18 +46,22 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 - **What is open**: a visible dialog that covers the centre of the screen (Instagram preview, lightbox) or, failing that, the block with media at the centre. Inside it, only what is within its frame counts as visible, so the other photos of a carousel stay out. A cookie banner does not count as open.
 - **Order**: open first, then visible, then closest to the centre and largest. Up to 800 items per page.
 - **File names**: taken from the URL, cleaned of special and control characters. Only a media extension is kept (`jpg`, `png`, `gif`, `webp`, `avif`, `bmp`, `mp4`, `webm`, `mov`, `m4v`, `ogv`); anything else, such as `.exe`, gets the extension of its type.
-- **Streaming**: the extension cannot rebuild a blob or an HLS list, so it passes the page link to Descarga, which runs yt-dlp.
+- **Streaming**: `background.js` notes in memory the HLS/DASH lists each tab requests, and the engine downloads them when yt-dlp does not know the site. The engine talks over Native Messaging: no open port, and only this extension can use it.
 - **Security**: the collector discards URLs that point to the internal network (`localhost`, `127.*`, `10.*`, `192.168.*`, `172.16-31.*`, `169.254.*` and hosts without a dot) unless they are the same host as the page, and URLs that are too large (over 8,192 characters, 2 MB for `data:` images). A web page cannot make Media Downloader request your router or a cloud metadata service. Only `http`, `https` and `data:image` URLs are accepted.
 - **Permissions**:
   - `sidePanel`: the panel.
   - `scripting`: inject the collector into the active tab.
   - `downloads`: save files to `Downloads/Media Downloader/`.
-  - `<all_urls>` (host access): needed to read the active tab again when it changes, without you clicking anything. The trade-off is that Media Downloader can read any page you visit while it is installed; it only reads the active tab, only to list media, and sends nothing anywhere except the Descarga engine on your own machine and, for an Instagram video, its number to Instagram itself; and only when you press the button.
+  - `nativeMessaging`: talk to the engine on your machine.
+  - `webRequest`: see which video lists the page requests. It observes only; it changes and blocks nothing.
+  - `storage`: keep those lists in memory until the page changes or the browser closes.
+  - `<all_urls>` (host access): needed to read the active tab again when it changes, without you clicking anything. The trade-off is that Media Downloader can read any page you visit while it is installed; it only lists media and video streams, and sends nothing anywhere except the engine on your own machine and, for an Instagram video, its number to Instagram itself; and only when you press the button.
   - The `tabs` permission is not requested.
 
 ### Limits
 
-- Without the **Descarga** engine running, Media Downloader downloads only what is direct (images, GIFs and mp4/webm files). Streaming videos and platform pages need it; if it is off, the panel says so. What yt-dlp cannot download, Media Downloader cannot either.
+- The engine needs Windows, Python, ffmpeg and one run of `motor\instalar.bat`. Without it, images, GIFs and direct mp4/webm files still download, and the panel says what is missing.
+- DRM-protected videos (Netflix, Disney+…), live broadcasts and videos that require signing in to the site (other than Instagram) cannot be downloaded. Vimeo now asks for an account on many videos.
 - Chrome does not allow reading some pages: settings, the Web Store, PDFs and the new tab page. The panel says so.
 - Media Downloader lists what the page has loaded. Media that loads only on scroll or click shows up after you read again (**↻ Leer**).
 - Instagram needs an open session: without it the site answers 401. The automated test uses a simulated page; the real site was checked by hand with two reels and may change without notice.
@@ -67,7 +72,8 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 | File | What it does |
 | --- | --- |
 | `manifest.json` | Manifest V3: side panel, `Alt+Shift+A` shortcut and permissions |
-| `background.js` | makes the icon open the side panel |
+| `background.js` | makes the icon open the side panel and notes the video lists of each tab |
+| `motor/` | the video engine (`motor.py`), its installer and its test |
 | `panel.html/css/js` | the panel: filters, tiles, selection, downloads and calls to the engine |
 | `medios.js` | pure functions: platforms, best `srcset`, type, streaming, internal network, order and file names |
 | `recolector.js` | injected into the page: finds the open media and collects every item |
@@ -75,7 +81,7 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 | `fonts/` | Archivo 800 and Chivo Mono |
 | `iconos/` | `media-downloader.svg` and the PNG icons |
 | `marca/` | logo and symbol |
-| `test/` | unit, end-to-end and screenshot scripts |
+| `test/` | unit, end-to-end, real-site and screenshot scripts |
 | `docs/` | README images (`docs/imagenes/`) and the sources that generate them (`docs/fuente/`) |
 
 ## Brand
@@ -114,18 +120,21 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 | --- | --- |
 | Extension | Chrome Manifest V3, plain JavaScript, no framework or build |
 | UI | Side panel, ui CSS, Archivo and Chivo Mono |
-| Downloads | `chrome.downloads` to `Downloads/Media Downloader/<site>/`; streaming through the Descarga engine (yt-dlp) |
+| Downloads | `chrome.downloads` and a Python engine (yt-dlp, ffmpeg) over Native Messaging, to `Downloads/Media Downloader/<site>/` |
 | Unit tests | `node --test test/`, no dependencies |
 | End to end | Playwright with the real extension loaded in Edge |
 
 ## Install
 
-1. Download `media-downloader-1.3.0.zip` from [Releases](https://github.com/eyversd/media-downloader/releases/latest) and unzip it (or clone this repository).
+1. Download `media-downloader-1.4.0.zip` from [Releases](https://github.com/eyversd/media-downloader/releases/latest) and unzip it (or clone this repository).
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. **Load unpacked** → pick the unzipped folder.
-4. Click the Media Downloader icon or press `Alt+Shift+A` to open the panel. To download streaming videos, start **Descarga** first.
+4. For videos, open `motor\instalar.bat` once (it needs [Python](https://www.python.org/downloads/)) and reload the extension. There is nothing to keep running.
+5. Click the Media Downloader icon or press `Alt+Shift+A` to open the panel.
 
-Tests for the pure functions: `node --test test/`. End to end, with the real extension in Edge and real downloads: `PLAYWRIGHT_DIR=<folder with playwright> node test/e2e.mjs`. Screenshots: `PLAYWRIGHT_DIR=<folder with playwright> node test/capturas.mjs`. The README images are regenerated with `node docs/fuente/generar.mjs`.
+Updating from 1.4.0: the extension now has a fixed ID, so remove the old one and load the folder again.
+
+Tests for the pure functions: `node --test test/`. Engine: `python motor/test_motor.py`. End to end, with the real extension in Edge and real downloads: `PLAYWRIGHT_DIR=<folder with playwright> node test/e2e.mjs`. Against ten real sites: `PLAYWRIGHT_DIR=<folder with playwright> node test/sitios.mjs`. Screenshots: `PLAYWRIGHT_DIR=<folder with playwright> node test/capturas.mjs`. The README images are regenerated with `node docs/fuente/generar.mjs`.
 
 No keys or accounts live in this repository: the extension has no server of its own.
 

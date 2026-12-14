@@ -32,6 +32,15 @@
     <button type="button" data-f="video">Vídeo</button>
   </nav>
 
+  <div class="nav elegir" id="elegir" role="group" aria-label="Qué elegir">
+    <span class="muted">Elegir</span>
+    <button type="button" data-e="foco">Lo abierto</button>
+    <button type="button" data-e="todo">Todo</button>
+    <button type="button" data-e="video">Vídeos</button>
+    <button type="button" data-e="imagen">Imágenes</button>
+    <button type="button" data-e="nada">Nada</button>
+  </div>
+
   <main id="lista">
     <section id="sec-foco" hidden>
       <h2 class="up">Lo que estás viendo</h2>
@@ -52,10 +61,21 @@
         <span class="muted" id="bajada-detalle"></span>
         <div class="barra" id="barra" role="progressbar" aria-label="Progreso de la descarga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barra-i"></i></div>
       </div>
+      <button type="button" id="btn-cancelar" class="link" hidden>Cancelar</button>
     </div>
     <p id="estado" class="muted up" aria-live="polite"></p>
     <div class="acciones">
-      <button class="btn ghost-btn" id="btn-foco" type="button">Elegir lo abierto</button>
+      <label class="calidad up"><span class="muted">Calidad</span>
+        <select id="calidad">
+          <option value="max">Máxima</option>
+          <option value="2160">4K</option>
+          <option value="1440">1440p</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+      </label>
       <button class="btn" id="btn-bajar" type="button" disabled>Descargar (0)</button>
     </div>
   </footer>

@@ -103,3 +103,8 @@ test('nombreArchivo saca un nombre seguro con extensión', () => {
   assert.equal(M.plataforma('https://pinterest.atacante.com/pin/1'), null, 'Pinterest solo en sus dominios')
   assert.equal(M.plataforma('https://www.pinterest.es/pin/123/')?.nombre, 'Pinterest')
 })
+
+test('original: las fotos de X se piden en su tamaño real', () => {
+  assert.equal(M.original('https://pbs.twimg.com/media/Abc?format=jpg&name=small'), 'https://pbs.twimg.com/media/Abc?format=jpg&name=orig')
+  for (const u of ['https://pbs.twimg.com/profile_images/1/a.jpg', 'https://cdn.x/a.jpg?name=small', 'data:image/png;base64,AA']) assert.equal(M.original(u), u)
+})

@@ -5,7 +5,7 @@
 <p align="center">
   <b>Todo lo que ves, descargado.</b><br>
   <i>Imágenes, GIF y vídeos de cualquier web, empezando por lo que tienes abierto en pantalla.</i><br>
-  <sub>Versión 1.2.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Descargar</a></sub>
+  <sub>Versión 1.3.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Descargar</a></sub>
 </p>
 
 <p align="center">
@@ -120,7 +120,7 @@ Media Downloader es una extensión de Chrome con **panel lateral**. Se abre con 
 
 ## Instalar
 
-1. Descarga `Media Downloader-1.2.0.zip` de [Releases](https://github.com/eyversd/media-downloader/releases/latest) y descomprímelo (o clona este repositorio).
+1. Descarga `media-downloader-1.3.0.zip` de [Releases](https://github.com/eyversd/media-downloader/releases/latest) y descomprímelo (o clona este repositorio).
 2. Abre `chrome://extensions` y activa **Modo de desarrollador**.
 3. **Cargar descomprimida** → elige la carpeta descomprimida.
 4. Pulsa el icono de Media Downloader o `Alt+Shift+A` para abrir el panel. Para bajar vídeos en streaming, enciende antes **Descarga**.

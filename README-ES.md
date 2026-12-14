@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./marca/logo.svg" alt="Media Downloader" width="320">
+  <img src="./.github/banner-es.png" alt="Media Downloader" width="100%">
 </p>
 
 <p align="center">

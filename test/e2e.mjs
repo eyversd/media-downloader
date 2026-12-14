@@ -47,7 +47,7 @@ try {
   const foco = await panel.locator('#grid-foco .tile').evaluateAll((ts) => ts.map((t) => t.title))
   console.log('abierto:', foco.map((u) => u.replace(IG, '')).join(' | '))
   assert.match(foco[0], /slide1-1080\.jpg$/, 'primero la foto del carrusel que se ve, en su mayor tamaño')
-  assert.ok(foco.some((u) => /Al motor: .*\/p\/ABC123\/$/.test(u)), 'el reel en streaming va al motor con su enlace')
+  assert.ok(foco.some((u) => /Vídeo de Instagram: .*\/p\/ABC123\/$/.test(u)), 'el reel en streaming se ofrece con su enlace')
   assert.ok(!foco.some((u) => u.includes('logo-cookies') || u.includes('avatar')), 'sin aviso de cookies ni avatares')
   const resto = await panel.locator('#grid-resto .tile').evaluateAll((ts) => ts.map((t) => t.title))
   assert.ok(resto.some((u) => u.includes('youtube.com/embed/')), 'el vídeo de YouTube incrustado aparece para el motor')
@@ -90,7 +90,7 @@ try {
   assert.equal(zip.length, directos, 'todo lo elegido dentro del ZIP')
   assert.ok(zip.every(([, t]) => t === png.length), 'cada archivo entero')
   assert.equal(await panel.getAttribute('#barra', 'aria-valuenow'), '100')
-  assert.ok(pedidos.some((p) => p.text === `${IG}/p/ABC123/`), 'el reel elegido va al motor')
+  assert.ok(pedidos.some((p) => p.text === `${IG}/p/ABC123/`), 'sin respuesta de Instagram, el reel elegido va al motor')
 
   // Uno solo: descarga directa de Chrome con su barra en vivo.
   await panel.locator('#grid-foco .tile .uno').first().click()
@@ -100,6 +100,16 @@ try {
   await panel.click('#motor-btn')
   await panel.waitForFunction(() => /enviado/.test(document.querySelector('#estado').textContent))
   assert.deepEqual(pedidos.at(-1), { text: `${IG}/p/ABC123/`, options: { mode: 'video' } }, 'el reel abierto va al motor')
+
+  // Con la sesión abierta, Instagram da el MP4: baja directo y el motor no recibe nada.
+  const antes = pedidos.length
+  await ctx.route(`${IG}/api/v1/media/**`, (r) => {
+    assert.match(r.request().url(), /\/media\/17522103\/info\/$/)
+    r.fulfill({ json: { items: [{ video_versions: [{ width: 720, url: `${IG}/img/clip.mp4` }] }] } })
+  })
+  await panel.click('#motor-btn')
+  await panel.waitForFunction(() => window.__nombres.at(-1).endsWith('/instagram-ABC123.mp4') && /Guardado/.test(document.querySelector('#estado').textContent), null, { timeout: 15000 })
+  assert.equal(pedidos.length, antes, 'con sesión no hace falta el motor')
 
   await panel.click('#filtros [data-f="todo"]')
   assert.equal(await panel.textContent('#titulo-resto'), 'Resto de la página')

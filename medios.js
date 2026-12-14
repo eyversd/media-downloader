@@ -2,7 +2,7 @@
 var MEDIOS = (() => {
   const PLATAFORMAS = [
     ['YouTube', /^(www\.|m\.|music\.)?youtube(-nocookie)?\.com\/(watch\?(.*&)?v=|shorts\/|live\/|embed\/[\w-])|^youtu\.be\/[\w-]/],
-    ['Instagram', /^(www\.)?instagram\.com\/([\w.]+\/)?(p|reel|reels|tv)\/[\w-]+/],
+    ['Instagram', /^(www\.)?instagram\.com\/([\w.]+\/)?(p|reel|reels|tv)\/(?!audio\/)[\w-]+/],
     ['TikTok', /^(www\.|m\.)?tiktok\.com\/@[^/]+\/(video|photo)\/\d+/],
     ['X', /^(www\.|mobile\.)?(x|twitter)\.com\/\w+\/status\/\d+/],
     ['Facebook', /^(www\.|m\.|web\.)?facebook\.com\/(.+\/videos\/|reel\/|watch\/?\?v=|share\/[rv]\/)/],
@@ -70,6 +70,22 @@ var MEDIOS = (() => {
     return !/^https?:/.test(u) || /\.(m3u8|mpd)([?#]|$)/i.test(u)
   }
 
+  /** Código y número interno de una publicación de Instagram: el código es ese número en base 64. */
+  function instagram(u) {
+    if (plataforma(u)?.nombre !== 'Instagram') return null
+    const codigo = url(u).pathname.match(/\/(?:p|reels?|tv)\/([\w-]+)/)[1]
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+    // En cuentas privadas el código trae una clave detrás: el número son los 11 primeros caracteres.
+    return { codigo, id: String([...codigo.slice(0, 11)].reduce((n, c) => n * 64n + BigInt(ABC.indexOf(c)), 0n)) }
+  }
+
+  /** MP4 más grande de cada vídeo de una publicación (varios si es un carrusel). */
+  function videosInstagram(datos) {
+    const post = datos?.items?.[0]
+    return (post?.carousel_media || [post]).map((m) => [...(m?.video_versions || [])].sort((a, b) => b.width - a.width)[0]?.url)
+      .filter((u) => url(u)?.protocol === 'https:')
+  }
+
   function miniaturaYouTube(u) {
     if (plataforma(u)?.nombre !== 'YouTube') return ''
     const p = url(u)
@@ -100,6 +116,6 @@ var MEDIOS = (() => {
     return w > 0 && h > 0 && w * h >= 0.8 * b.width * b.height
   }
 
-  return { plataforma, mejorSrcset, tipoDe, esRedLocal, esStreaming, miniaturaYouTube, ordenar, nombreArchivo, cubre }
+  return { plataforma, mejorSrcset, tipoDe, esRedLocal, esStreaming, instagram, videosInstagram, miniaturaYouTube, ordenar, nombreArchivo, cubre }
 })()
 if (typeof module !== 'undefined') module.exports = MEDIOS

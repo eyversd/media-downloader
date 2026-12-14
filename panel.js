@@ -62,7 +62,7 @@ async function leer() {
   if (enlace) {
     $('#motor-titulo').textContent = `Vídeo abierto · ${enlace.nombre}`
     $('#motor-url').textContent = enlace.url
-    $('#motor-btn').onclick = () => motor([enlace.url])
+    $('#motor-btn').onclick = () => bajar([stream?.pagina === enlace.url ? stream : { stream: true, tipo: 'video', url: enlace.url, pagina: enlace.url }])
   }
   pintar()
 }
@@ -108,7 +108,8 @@ function tarjeta(i) {
   t.setAttribute('role', 'checkbox')
   t.setAttribute('aria-checked', elegidos.has(i.url))
   t.setAttribute('aria-label', `${ETIQUETA[i.tipo]} ${i.stream ? i.pagina : M.nombreArchivo(i.url, i.tipo, 0)}`)
-  t.title = i.stream ? `Al motor: ${i.pagina}` : i.url
+  const directo = i.stream && enInstagram() && M.instagram(i.pagina) // baja con la sesión abierta, sin motor
+  t.title = directo ? `Vídeo de Instagram: ${i.pagina}` : i.stream ? `Al motor: ${i.pagina}` : i.url
   const alternar = () => {
     tocado = true
     elegidos.has(i.url) ? elegidos.delete(i.url) : elegidos.add(i.url)
@@ -120,8 +121,8 @@ function tarjeta(i) {
 
   const info = document.createElement('div')
   info.className = 'info'
-  const tipo = Object.assign(document.createElement('b'), { textContent: i.stream ? 'MOTOR' : ETIQUETA[i.tipo] })
-  if (i.stream) tipo.className = 'red'
+  const tipo = Object.assign(document.createElement('b'), { textContent: i.stream && !directo ? 'MOTOR' : ETIQUETA[i.tipo] })
+  if (i.stream && !directo) tipo.className = 'red'
   const medidas = Object.assign(document.createElement('span'), { className: 'muted', textContent: i.ancho && i.alto ? `${i.ancho}×${i.alto}` : '' })
   const uno = Object.assign(document.createElement('button'), { type: 'button', className: 'uno', textContent: '↓', title: 'Descargar solo esta' })
   uno.setAttribute('aria-label', 'Descargar solo esta')
@@ -230,10 +231,37 @@ function seguir(id, p) {
   })
 }
 
+const enInstagram = () => /(^|\.)instagram\.com$/.test(datos?.host || '')
+const nombreDe = (i, n) => i.nombre || M.nombreArchivo(i.url, i.tipo, n)
+
+// Se ejecuta en la pestaña de Instagram, con la sesión que ya está abierta ahí. El número es el identificador público de su web.
+const pedirInstagram = async (id) => {
+  const r = await fetch(`/api/v1/media/${id}/info/`, { headers: { 'X-IG-App-ID': '936619743392459' }, signal: AbortSignal.timeout(15000) })
+  return r.ok ? r.json() : null
+}
+
+/** Cambia los vídeos de Instagram por su MP4. Lo que no se pueda resolver se queda como estaba y va al motor. */
+async function resolver(items) {
+  const salida = []
+  for (const i of items) {
+    const ig = i.stream && enInstagram() && M.instagram(i.pagina)
+    let urls = []
+    if (ig) {
+      try {
+        const [r] = await chrome.scripting.executeScript({ target: { tabId: (await pestana()).id }, func: pedirInstagram, args: [ig.id] })
+        urls = M.videosInstagram(r.result)
+      } catch {}
+    }
+    if (urls.length) urls.forEach((url, n) => salida.push({ url, tipo: 'video', poster: i.poster, nombre: `instagram-${ig.codigo}${urls.length > 1 ? `-${n + 1}` : ''}.mp4` }))
+    else salida.push(i)
+  }
+  return salida
+}
+
 const guardar = (url, filename) => chrome.downloads.download({ url, filename, conflictAction: 'uniquify' })
 
 async function uno(i, carpeta, p) {
-  const d = await seguir(await guardar(i.url, `${carpeta}/${M.nombreArchivo(i.url, i.tipo, 1)}`), p)
+  const d = await seguir(await guardar(i.url, `${carpeta}/${nombreDe(i, 1)}`), p)
   if (d.state !== 'complete') throw new Error(d.error || 'interrumpida')
   return `Guardado en Descargas/${carpeta}/${d.filename.split(/[\\/]/).pop()}.`
 }
@@ -267,7 +295,7 @@ async function varios(lista, carpeta, p) {
           avisar()
         }
         tamano[n] = recibido[n]
-        archivos[n] = { nombre: M.nombreArchivo(i.url, i.tipo, n + 1), crc, datos: new Blob(trozos) }
+        archivos[n] = { nombre: nombreDe(i, n + 1), crc, datos: new Blob(trozos) }
       } catch (e) {
         recibido[n] = 0
         // lo de la red interna no se reintenta aparte
@@ -291,7 +319,7 @@ async function varios(lista, carpeta, p) {
   }
   // Lo que el panel no pudo leer (servidor que exige su página de origen) lo baja Chrome uno a uno.
   let sueltos = 0
-  for (const i of fallidos) { try { await guardar(i.url, `${carpeta}/${M.nombreArchivo(i.url, i.tipo, 0)}`); sueltos++ } catch {} }
+  for (const i of fallidos) { try { await guardar(i.url, `${carpeta}/${nombreDe(i, 0)}`); sueltos++ } catch {} }
   if (!enZip.length && !sueltos) throw new Error('no se pudo bajar nada')
   if (fallidos.length) texto += ` ${sueltos} aparte${sueltos < fallidos.length ? ` · ${fallidos.length - sueltos} fallaron` : ''}.`
   return texto.trim()
@@ -299,9 +327,14 @@ async function varios(lista, carpeta, p) {
 
 async function bajar(items) {
   if (bajando) return
+  bajando = true
+  // Sin esta carpeta fijada antes, cambiar de pestaña mientras se resuelve cambiaría el destino.
+  const carpeta = `Media Downloader/${datos.host.replace(/^www\./, '') || 'pagina'}`
+  $('#btn-bajar').disabled = true
+  items = await resolver(items)
+  bajando = false
   const directos = items.filter((i) => !i.stream)
   const streams = items.filter((i) => i.stream).map((i) => i.pagina)
-  const carpeta = `Media Downloader/${datos.host.replace(/^www\./, '') || 'pagina'}`
   let aviso = ''
   if (directos.length) {
     bajando = true
@@ -316,8 +349,10 @@ async function bajar(items) {
     bajando = false
     p.fin(ok, aviso)
   }
-  const avisoMotor = streams.length ? await motor(streams) : ''
+  let avisoMotor = streams.length ? await motor(streams) : ''
+  if (enInstagram() && streams.some((u) => M.instagram(u))) avisoMotor = `Instagram no entregó el vídeo: abre tu sesión en esa pestaña y repite. ${avisoMotor}`
   estado(`${aviso} ${avisoMotor}`.trim())
+  contar()
 }
 
 $('#filtros').onclick = (e) => {

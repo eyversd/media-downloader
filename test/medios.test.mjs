@@ -37,6 +37,7 @@ test('plataforma reconoce las páginas que necesitan el motor', () => {
   assert.equal(M.plataforma('https://player.vimeo.com/video/123')?.nombre, 'Vimeo')
   assert.equal(M.plataforma('https://www.youtube.com/'), null)
   assert.equal(M.plataforma('https://www.instagram.com/usuario/'), null)
+  assert.equal(M.plataforma('https://www.instagram.com/reels/audio/28113634171621323/'), null, 'la canción no es el reel')
   assert.equal(M.plataforma('javascript:alert(1)'), null)
 })
 
@@ -52,6 +53,16 @@ test('esRedLocal: la página no puede hacer que se pidan URLs de la red interna'
   for (const u of ['http://[::ffff:127.0.0.1]/a.jpg', 'http://[::]/a.jpg', 'http://localhost./a.jpg', 'http://100.64.1.1/a.jpg',
     'http://metadata.google.internal/a.jpg', 'http://0x7f.1/a.jpg', 'http://[fd00::1]/a.jpg', 'http://[fe80::1]/a.jpg'])
     assert.equal(M.esRedLocal(u, 'x.org'), true, `red interna: ${u}`)
+})
+
+test('instagram: número de la publicación y sus MP4', () => {
+  assert.deepEqual(M.instagram('https://www.instagram.com/reels/DceFNdVM-NG/?x=1'), { codigo: 'DceFNdVM-NG', id: '3971634836467344198' })
+  assert.equal(M.instagram('https://www.instagram.com/p/ABC123/').id, '17522103')
+  assert.equal(M.instagram('https://x.com/a/status/123'), null)
+  const v = (n) => ({ video_versions: [{ width: 480, url: `https://cdn.x/${n}-s.mp4` }, { width: 1080, url: `https://cdn.x/${n}.mp4` }] })
+  assert.deepEqual(M.videosInstagram({ items: [v('a')] }), ['https://cdn.x/a.mp4'])
+  assert.deepEqual(M.videosInstagram({ items: [{ carousel_media: [v('a'), {}, v('b')] }] }), ['https://cdn.x/a.mp4', 'https://cdn.x/b.mp4'])
+  for (const nada of [null, {}, { items: [] }, { items: [{}] }]) assert.deepEqual(M.videosInstagram(nada), [])
 })
 
 test('miniaturaYouTube da la portada máxima del vídeo', () => {

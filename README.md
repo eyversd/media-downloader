@@ -34,7 +34,7 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 - **On screen (default)**: **Lo que estás viendo** («what you are viewing») shows what covers the centre of the page: an Instagram reel or carousel preview, Wikipedia's photo viewer, the YouTube player. It arrives already ticked. **También en pantalla** («also on screen») lists the rest of what is visible.
 - **Filters**: En pantalla · Todo (all) · Imágenes · GIF · Vídeo. Hidden media only shows up under *Todo*.
 - **Images, GIFs and direct videos** download to `Downloads/Media Downloader/<site>/`. Images use the largest candidate of the `srcset`. GIFs include the mp4 files X uses for its GIFs.
-- **Streaming videos** (blob, HLS, DASH) and pages of **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads and Dailymotion**, plus embedded YouTube and Vimeo players on any site: **Bajar vídeo** («download video») sends them to the local **Descarga** engine (yt-dlp) at `http://127.0.0.1:5241/api/add`. On YouTube it also lists the cover image.
+- **Streaming videos** (blob, HLS, DASH) and pages of **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads and Dailymotion**, plus embedded YouTube and Vimeo players on any site: **Bajar vídeo** («download video») sends them to the local **Descarga** engine (yt-dlp) at `http://127.0.0.1:5241/api/add`. On YouTube it also lists the cover image. **Instagram** videos download directly as MP4 with the session already open in the tab, without the engine; if Instagram does not answer, the engine is tried.
 - **Selection**: tick the tiles you want and press **Descargar (N)**; **↓** on a tile downloads only that one; **Elegir lo abierto** ticks just what is open.
 - **Refresh**: the panel reads again by itself when you change tab, when the URL changes and when the pointer returns to the panel. **↻ Leer** forces it.
 - **Shortcut**: `Alt+Shift+A` (change it in `chrome://extensions/shortcuts`).
@@ -51,7 +51,7 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
   - `sidePanel`: the panel.
   - `scripting`: inject the collector into the active tab.
   - `downloads`: save files to `Downloads/Media Downloader/`.
-  - `<all_urls>` (host access): needed to read the active tab again when it changes, without you clicking anything. The trade-off is that Media Downloader can read any page you visit while it is installed; it only reads the active tab, only to list media, and sends nothing anywhere except the Descarga engine on your own machine, and only when you press the button.
+  - `<all_urls>` (host access): needed to read the active tab again when it changes, without you clicking anything. The trade-off is that Media Downloader can read any page you visit while it is installed; it only reads the active tab, only to list media, and sends nothing anywhere except the Descarga engine on your own machine and, for an Instagram video, its number to Instagram itself; and only when you press the button.
   - The `tabs` permission is not requested.
 
 ### Limits
@@ -59,7 +59,7 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 - Without the **Descarga** engine running, Media Downloader downloads only what is direct (images, GIFs and mp4/webm files). Streaming videos and platform pages need it; if it is off, the panel says so. What yt-dlp cannot download, Media Downloader cannot either.
 - Chrome does not allow reading some pages: settings, the Web Store, PDFs and the new tab page. The panel says so.
 - Media Downloader lists what the page has loaded. Media that loads only on scroll or click shows up after you read again (**↻ Leer**).
-- On Instagram, the reel or carousel case is covered by a test with a simulated page, not against the real site, which changes often.
+- Instagram needs an open session: without it the site answers 401. The automated test uses a simulated page; the real site was checked by hand with two reels and may change without notice.
 - The side panel and Edge: the end-to-end tests and screenshots ran with the extension loaded in Edge.
 
 ### Files

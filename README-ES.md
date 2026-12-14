@@ -34,7 +34,7 @@ Media Downloader es una extensión de Chrome con **panel lateral**. Se abre con 
 - **En pantalla (por defecto)**: **Lo que estás viendo** muestra lo que tapa el centro de la página: la vista previa de un reel o carrusel de Instagram, el visor de fotos de Wikipedia, el reproductor de YouTube. Llega ya marcado. **También en pantalla** lista el resto de lo visible.
 - **Filtros**: En pantalla · Todo · Imágenes · GIF · Vídeo. Lo oculto solo sale en *Todo*.
 - **Imágenes, GIF y vídeos directos** se guardan en `Descargas/Media Downloader/<sitio>/`. En las imágenes se usa el candidato más grande del `srcset`. Entre los GIF van los mp4 que X usa como GIF.
-- **Vídeos en streaming** (blob, HLS, DASH) y páginas de **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads y Dailymotion**, además de los reproductores incrustados de YouTube y Vimeo en cualquier web: **Bajar vídeo** los envía al motor local de **Descarga** (yt-dlp) en `http://127.0.0.1:5241/api/add`. En YouTube también lista la portada.
+- **Vídeos en streaming** (blob, HLS, DASH) y páginas de **YouTube, Instagram, TikTok, X, Facebook, Vimeo, Twitch, Reddit, Pinterest, Threads y Dailymotion**, además de los reproductores incrustados de YouTube y Vimeo en cualquier web: **Bajar vídeo** los envía al motor local de **Descarga** (yt-dlp) en `http://127.0.0.1:5241/api/add`. En YouTube también lista la portada. Los de **Instagram** bajan directos en MP4 con la sesión que ya tienes abierta en la pestaña, sin el motor; si Instagram no responde, se intenta con él.
 - **Selección**: marca las miniaturas que quieras y pulsa **Descargar (N)**; la **↓** de una miniatura baja solo esa; **Elegir lo abierto** marca únicamente lo abierto.
 - **Actualizar**: el panel se relee solo al cambiar de pestaña, al cambiar la URL y cuando el ratón vuelve al panel. **↻ Leer** lo fuerza.
 - **Atajo**: `Alt+Shift+A` (cámbialo en `chrome://extensions/shortcuts`).
@@ -51,7 +51,7 @@ Media Downloader es una extensión de Chrome con **panel lateral**. Se abre con 
   - `sidePanel`: el panel.
   - `scripting`: inyectar el recolector en la pestaña activa.
   - `downloads`: guardar los archivos en `Descargas/Media Downloader/`.
-  - `<all_urls>` (acceso a sitios): hace falta para releer la pestaña activa cuando cambia, sin que hagas clic. El precio es que Media Downloader puede leer cualquier página que visites mientras esté instalado; solo lee la pestaña activa, solo para listar medios, y no envía nada a ningún sitio salvo al motor Descarga de tu propio equipo, y solo cuando pulsas el botón.
+  - `<all_urls>` (acceso a sitios): hace falta para releer la pestaña activa cuando cambia, sin que hagas clic. El precio es que Media Downloader puede leer cualquier página que visites mientras esté instalado; solo lee la pestaña activa, solo para listar medios, y no envía nada a ningún sitio salvo al motor Descarga de tu propio equipo y, para un vídeo de Instagram, su número al propio Instagram; y solo cuando pulsas el botón.
   - El permiso `tabs` no se pide.
 
 ### Límites
@@ -59,7 +59,7 @@ Media Downloader es una extensión de Chrome con **panel lateral**. Se abre con 
 - Sin el motor **Descarga** encendido, Media Downloader solo baja lo directo (imágenes, GIF y archivos mp4/webm). Los vídeos en streaming y las páginas de plataformas lo necesitan; si está apagado, el panel lo avisa. Lo que yt-dlp no pueda bajar, Media Downloader tampoco.
 - Chrome no deja leer algunas páginas: ajustes, la tienda, PDF y la pestaña nueva. El panel lo dice.
 - Media Downloader lista lo que la página ya cargó. Lo que se carga solo al desplazarse o al hacer clic aparece al leer de nuevo (**↻ Leer**).
-- En Instagram, el caso del reel o carrusel está cubierto por una prueba con una página simulada, no con el sitio real, que cambia a menudo.
+- En Instagram hace falta tener la sesión abierta: sin ella responde 401. La prueba automática usa una página simulada; el sitio real se comprobó a mano con dos reels y puede cambiar sin aviso.
 - Panel lateral y Edge: las pruebas de punta a punta y las capturas se hicieron con la extensión cargada en Edge.
 
 ### Archivos

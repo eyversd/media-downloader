@@ -34,7 +34,7 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 - **屏幕上（默认）**：**Lo que estás viendo**（你正在看的）显示遮住页面中心的内容：Instagram 短视频或轮播的预览、Wikipedia 的图片查看器、YouTube 播放器。它默认已勾选。**También en pantalla**（屏幕上的其他内容）列出其余可见内容。
 - **筛选**：En pantalla（屏幕上）· Todo（全部）· Imágenes（图片）· GIF · Vídeo（视频）。隐藏的内容只在 *Todo* 中出现。
 - **图片、GIF 和直链视频** 保存到 `下载/Media Downloader/<网站>/`。图片取 `srcset` 中最大的候选。GIF 包括 X 用作 GIF 的 mp4 文件。
-- **流媒体视频**（blob、HLS、DASH）以及 **YouTube、Instagram、TikTok、X、Facebook、Vimeo、Twitch、Reddit、Pinterest、Threads 和 Dailymotion** 的页面，还有任意网站中嵌入的 YouTube 和 Vimeo 播放器：**Bajar vídeo**（下载视频）会把它们发送到本地的 **Descarga** 引擎（yt-dlp），地址为 `http://127.0.0.1:5241/api/add`。在 YouTube 上还会列出封面图。
+- **流媒体视频**（blob、HLS、DASH）以及 **YouTube、Instagram、TikTok、X、Facebook、Vimeo、Twitch、Reddit、Pinterest、Threads 和 Dailymotion** 的页面，还有任意网站中嵌入的 YouTube 和 Vimeo 播放器：**Bajar vídeo**（下载视频）会把它们发送到本地的 **Descarga** 引擎（yt-dlp），地址为 `http://127.0.0.1:5241/api/add`。在 YouTube 上还会列出封面图。**Instagram** 视频使用标签页中已登录的会话直接下载为 MP4，无需引擎；如果 Instagram 没有响应，则改用引擎。
 - **选择**：勾选想要的缩略图，按 **Descargar (N)**（下载）；缩略图上的 **↓** 只下载这一项；**Elegir lo abierto**（选择已打开的）只勾选已打开的内容。
 - **刷新**：切换标签页、URL 变化以及鼠标回到面板时，面板会自动重新读取。**↻ Leer**（读取）可强制刷新。
 - **快捷键**：`Alt+Shift+A`（可在 `chrome://extensions/shortcuts` 修改）。
@@ -51,7 +51,7 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
   - `sidePanel`：侧边栏。
   - `scripting`：把收集器注入当前标签页。
   - `downloads`：把文件保存到 `下载/Media Downloader/`。
-  - `<all_urls>`（站点访问）：标签页变化时无需你点击即可重新读取当前标签页，因此需要它。代价是：安装期间 Media Downloader 可以读取你访问的任何页面；它只读取当前标签页，只用于列出媒体，除了你自己电脑上的 Descarga 引擎（且仅在你按下按钮时）之外，不会向任何地方发送任何内容。
+  - `<all_urls>`（站点访问）：标签页变化时无需你点击即可重新读取当前标签页，因此需要它。代价是：安装期间 Media Downloader 可以读取你访问的任何页面；它只读取当前标签页，只用于列出媒体，除了你自己电脑上的 Descarga 引擎，以及在下载 Instagram 视频时把其编号发给 Instagram 本身（均仅在你按下按钮时）之外，不会向任何地方发送任何内容。
   - 不请求 `tabs` 权限。
 
 ### 限制
@@ -59,7 +59,7 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 - 如果 **Descarga** 引擎没有运行，Media Downloader 只能下载直链内容（图片、GIF 以及 mp4/webm 文件）。流媒体视频和各平台页面需要它；引擎关闭时，面板会提示。yt-dlp 下载不了的，Media Downloader 也下载不了。
 - Chrome 不允许读取某些页面：设置页、应用商店、PDF 和新标签页。面板会给出提示。
 - Media Downloader 列出的是页面已经加载的内容。只在滚动或点击后才加载的内容，需要再次读取（**↻ Leer**）后才会出现。
-- 对于 Instagram，短视频或轮播的场景由模拟页面的测试覆盖，而不是真实网站，因为后者经常变动。
+- Instagram 需要已登录的会话，否则返回 401。自动测试使用模拟页面；真实网站已用两个短视频手动验证，可能随时变动。
 - 侧边栏与 Edge：端到端测试和截图是在 Edge 中加载扩展完成的。
 
 ### 文件

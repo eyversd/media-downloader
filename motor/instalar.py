@@ -18,7 +18,7 @@ def registrar():
     arranque.write_text(f'@echo off\n"{sys.executable}" "%~dp0motor.py"\n'.replace('%~dp0', '\0').replace('%', '%%').replace('\0', '%~dp0'), encoding='oem')
     manifiesto = AQUI / f'{NOMBRE}.json'
     manifiesto.write_text(json.dumps({
-        'name': NOMBRE, 'description': 'Motor de Media Downloader', 'path': str(arranque),
+        'name': NOMBRE, 'description': 'Motor de Grabo', 'path': str(arranque),
         'type': 'stdio', 'allowed_origins': [f'chrome-extension://{EXTENSION}/'],
     }, indent=2), encoding='utf-8')
     for navegador in NAVEGADORES:

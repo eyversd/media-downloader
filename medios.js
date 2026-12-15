@@ -117,7 +117,7 @@ var MEDIOS = (() => {
     let base = (url(u)?.pathname || '').split('/').filter(Boolean).pop() || ''
     try { base = decodeURIComponent(base) } catch { base = base.replace(/%/g, '_') }
     base = base.replace(/[\\/:*?"<>|%\s\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '_').replace(/\.{2,}/g, '.').replace(/^\.+/, '').slice(-120)
-    if (!base) base = `media-downloader-${n}`
+    if (!base) base = `grabo-${n}`
     // La página decide la URL: solo se respeta una extensión de medio, nunca .exe/.bat/.hta…
     return /\.(jpe?g|png|gif|webp|avif|bmp|mp4|webm|mov|m4v|ogv)$/i.test(base) ? base : `${base}.${EXT[tipo] || 'bin'}`
   }

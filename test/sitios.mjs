@@ -21,7 +21,7 @@ const SITIOS = [
   ['videojs', 'https://videojs.com/'],
 ].filter(([n]) => !process.argv[2] || process.argv[2].split(',').includes(n))
 
-const perfil = await mkdtemp(join(tmpdir(), 'media-downloader-sitios-'))
+const perfil = await mkdtemp(join(tmpdir(), 'grabo-sitios-'))
 const ctx = await chromium.launchPersistentContext(perfil, {
   channel: 'msedge', headless: true, viewport: { width: 1280, height: 800 },
   args: [`--disable-extensions-except=${RAIZ}`, `--load-extension=${RAIZ}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--autoplay-policy=no-user-gesture-required'],

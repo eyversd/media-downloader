@@ -1,4 +1,4 @@
-"""Motor de Media Downloader: el navegador lo arranca y lo cierra solo (Native Messaging).
+"""Motor de Grabo: el navegador lo arranca y lo cierra solo (Native Messaging).
 
 No abre ningún puerto: se habla por stdin/stdout y solo lo puede usar la extensión que figura en su manifiesto.
 Cada mensaje es su longitud en 4 bytes (little endian) y un JSON:
@@ -101,7 +101,7 @@ def carpeta_descargas():
 def carpeta_sitio(sitio):
     """El sitio lo decide la página: solo vale como nombre de una carpeta, nunca como ruta."""
     limpio = re.sub(r'[^\w.-]', '_', str(sitio or ''))[:60].strip('. ')
-    return carpeta_descargas() / 'Media Downloader' / (limpio or 'pagina')
+    return carpeta_descargas() / 'Grabo' / (limpio or 'pagina')
 
 
 def es_web(url):

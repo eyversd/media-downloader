@@ -1,7 +1,7 @@
 const M = MEDIOS
 const HOST = 'com.eyversd.media_downloader'
 const $ = (s) => document.querySelector(s)
-const ETIQUETA = { imagen: 'IMG', gif: 'GIF', video: 'VÍDEO' }
+const ETIQUETA = { imagen: 'Imagen', gif: 'GIF', video: 'Vídeo' }
 // ?tab=<id> fija la pestaña (pruebas); en el panel lateral se sigue a la pestaña activa.
 const FIJA = Number(new URLSearchParams(location.search).get('tab')) || null
 let datos = null, filtro = 'pantalla', tocado = false, ultimo = 0, espera = null
@@ -132,7 +132,7 @@ function tarjeta(i) {
 
   const info = document.createElement('div')
   info.className = 'info'
-  const tipo = Object.assign(document.createElement('b'), { textContent: i.stream && !directo ? 'MOTOR' : ETIQUETA[i.tipo] })
+  const tipo = Object.assign(document.createElement('b'), { textContent: i.stream && !directo ? 'Motor' : ETIQUETA[i.tipo] })
   if (i.stream && !directo) tipo.className = 'red'
   const medidas = Object.assign(document.createElement('span'), { className: 'muted', textContent: i.ancho && i.alto ? `${i.ancho}×${i.alto}` : '' })
   const uno = Object.assign(document.createElement('button'), { type: 'button', className: 'uno', textContent: '↓', title: 'Descargar solo esta' })
@@ -147,6 +147,9 @@ function tarjeta(i) {
 function pintar() {
   const lista = visibles()
   const foco = lista.filter((i) => i.foco), resto = lista.filter((i) => !i.foco)
+  // Un reproductor en streaming no trae miniatura: si lo abierto es él y una sola imagen, esa es su portada.
+  const portadas = foco.filter((i) => i.tipo === 'imagen'), sueltos = foco.filter((i) => i.stream && !i.poster)
+  if (portadas.length === 1 && sueltos.length === 1) sueltos[0].poster = portadas[0].url
   $('#grid-foco').replaceChildren(...foco.map(tarjeta))
   $('#grid-resto').replaceChildren(...resto.map(tarjeta))
   $('#titulo-resto').textContent = filtro === 'pantalla' ? 'También en pantalla' : 'Resto de la página'
@@ -386,7 +389,7 @@ async function varios(lista, carpeta, p) {
     const url = URL.createObjectURL(ZIP.crear(enZip))
     const fecha = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace(/[T:]/g, '-') // hora local
     let d
-    try { d = await seguir(await guardar(url, `${carpeta}/media-downloader-${fecha}.zip`)) } finally { URL.revokeObjectURL(url) }
+    try { d = await seguir(await guardar(url, `${carpeta}/grabo-${fecha}.zip`)) } finally { URL.revokeObjectURL(url) }
     if (d.state !== 'complete') throw new Error(d.error || 'interrumpida')
     texto = `ZIP con ${enZip.length} archivo${enZip.length === 1 ? '' : 's'} en Descargas/${carpeta}.`
   }
@@ -402,7 +405,7 @@ async function bajar(items) {
   if (bajando) return
   bajando = true
   // Sin esta carpeta fijada antes, cambiar de pestaña mientras se resuelve cambiaría el destino.
-  const carpeta = `Media Downloader/${datos.host.replace(/^www\./, '') || 'pagina'}`, deInstagram = enInstagram()
+  const carpeta = `Grabo/${datos.host.replace(/^www\./, '') || 'pagina'}`, deInstagram = enInstagram()
   const avisos = []
   $('#btn-bajar').disabled = true
   try {

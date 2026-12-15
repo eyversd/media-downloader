@@ -97,7 +97,7 @@ test('cubre: una portada encima del vídeo sí, una foto al lado no', () => {
 test('nombreArchivo saca un nombre seguro con extensión', () => {
   assert.equal(M.nombreArchivo('https://cdn.x/p/foto.jpg?sig=1', 'imagen', 0), 'foto.jpg')
   assert.equal(M.nombreArchivo('https://cdn.x/v/abc', 'video', 3), 'abc.mp4')
-  assert.equal(M.nombreArchivo('https://cdn.x/', 'gif', 7), 'media-downloader-7.gif')
+  assert.equal(M.nombreArchivo('https://cdn.x/', 'gif', 7), 'grabo-7.gif')
   assert.equal(M.nombreArchivo('https://cdn.x/..%2F..%2Fmal%3A%2A.png', 'imagen', 1), '_._mal_.png')
   assert.equal(M.nombreArchivo('https://cdn.x/%E0%A4%A', 'imagen', 2), '_E0_A4_A.jpg')
   assert.equal(M.nombreArchivo('https://x/pago.bat', 'imagen', 1), 'pago.bat.jpg', 'extensiones ejecutables no')

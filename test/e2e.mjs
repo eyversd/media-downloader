@@ -1,5 +1,5 @@
 // Prueba de punta a punta con la extensión cargada de verdad (Edge, APIs reales de Chrome):
-// una página que imita la vista previa de Instagram + el panel de Media Downloader apuntando a esa pestaña.
+// una página que imita la vista previa de Instagram + el panel de Grabo apuntando a esa pestaña.
 // Uso: PLAYWRIGHT_DIR=<carpeta con node_modules> node test/e2e.mjs [--capturas]
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,9 +12,9 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR.replace(/[\\/]?$/, '/') + 'x.js')('playwright')
 const IG = 'https://www.instagram.com'
 const html = await readFile(join(RAIZ, 'test', 'instagram.html'))
-const png = await readFile(join(RAIZ, 'iconos', 'media-downloader-128.png'))
+const png = await readFile(join(RAIZ, 'iconos', 'grabo-128.png'))
 
-const perfil = await mkdtemp(join(tmpdir(), 'media-downloader-e2e-'))
+const perfil = await mkdtemp(join(tmpdir(), 'grabo-e2e-'))
 const ctx = await chromium.launchPersistentContext(perfil, {
   channel: process.env.CANAL || 'msedge', headless: true, acceptDownloads: true, viewport: { width: 1280, height: 720 },
   args: [`--disable-extensions-except=${RAIZ}`, `--load-extension=${RAIZ}`, '--disable-features=DisableLoadExtensionCommandLineSwitch'],
@@ -99,7 +99,7 @@ try {
   const zip = await panel.evaluate(() => window.__zip)
   console.log('descargas:', nombres.join(' | '), '· zip:', zip.map(([n, t]) => `${n}(${t})`).join(' '), '·', await panel.textContent('#estado'))
   assert.equal(nombres.length, 1, 'un solo archivo: el ZIP')
-  assert.match(nombres[0], /^Media Downloader\/instagram\.com\/media-downloader-[\d-]+\.zip$/)
+  assert.match(nombres[0], /^Grabo\/instagram\.com\/grabo-[\d-]+\.zip$/)
   assert.equal(zip.length, directos, 'todo lo elegido dentro del ZIP')
   assert.ok(zip.every(([, t]) => t === png.length), 'cada archivo entero')
   assert.equal(await panel.getAttribute('#barra', 'aria-valuenow'), '100')

@@ -12,6 +12,7 @@ var MEDIOS = (() => {
     ['Pinterest', /^([a-z]{2}\.|www\.)?pinterest\.(com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})\/pin\/\d+/],
     ['Threads', /^(www\.)?threads\.(net|com)\/@[^/]+\/post\//],
     ['Dailymotion', /^(www\.)?dailymotion\.com\/video\//],
+    ['Pornhub', /^([\w-]+\.)?pornhub\.(com|org|net)\/(view_video\.php\?(.*&)?viewkey=\w|shorties\/\w+$)/],
   ]
   const EXT = { imagen: 'jpg', gif: 'gif', video: 'mp4' }
 
@@ -22,7 +23,10 @@ var MEDIOS = (() => {
     const p = url(u)
     if (!p || !/^https?:$/.test(p.protocol)) return null
     const hit = PLATAFORMAS.find(([, re]) => re.test(p.host + p.pathname + p.search))
-    return hit ? { nombre: hit[0], url: p.href } : null
+    if (!hit) return null
+    // /shorties/<clave> es el short que suena, pero yt-dlp lo lee como una lista y bajaría el primero de ella.
+    const corto = hit[0] === 'Pornhub' && p.pathname.match(/^\/shorties\/(\w+)$/)
+    return { nombre: hit[0], url: corto ? `${p.origin}/view_video.php?viewkey=${corto[1]}` : p.href }
   }
 
   /** Candidato más grande de un srcset, según el algoritmo de HTML: la URL va hasta el primer espacio

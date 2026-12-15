@@ -5,7 +5,7 @@
 <p align="center">
   <b>看到的一切，直接下载。</b><br>
   <i>任意网页上的图片、GIF 和视频，先从屏幕上打开的内容开始。</i><br>
-  <sub>版本 1.4.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">下载</a></sub>
+  <sub>版本 1.4.1 · <a href="https://github.com/eyversd/media-downloader/releases/latest">下载</a></sub>
 </p>
 
 <p align="center">
@@ -126,7 +126,7 @@ Media Downloader 是一个带 **侧边栏** 的 Chrome 扩展。点击图标或�
 
 ## 安装
 
-1. 从 [Releases](https://github.com/eyversd/media-downloader/releases/latest) 下载 `media-downloader-1.4.0.zip` 并解压（或克隆本仓库）。
+1. 从 [Releases](https://github.com/eyversd/media-downloader/releases/latest) 下载 `media-downloader-1.4.1.zip` 并解压（或克隆本仓库）。
 2. 打开 `chrome://extensions` 并开启 **开发者模式**。
 3. **加载已解压的扩展程序** → 选择解压后的文件夹。
 4. 要下载视频，请运行一次 `motor\instalar.bat`（需要 [Python](https://www.python.org/downloads/)），然后重新加载扩展。无需保持任何程序运行。

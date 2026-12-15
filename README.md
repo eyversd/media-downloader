@@ -5,7 +5,7 @@
 <p align="center">
   <b>Everything you see, downloaded.</b><br>
   <i>Images, GIFs and videos from any web page, starting with what is open on screen.</i><br>
-  <sub>Version 1.4.0 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Download</a></sub>
+  <sub>Version 1.4.1 · <a href="https://github.com/eyversd/media-downloader/releases/latest">Download</a></sub>
 </p>
 
 <p align="center">
@@ -126,7 +126,7 @@ Media Downloader is a Chrome extension with a **side panel**. Open it with the i
 
 ## Install
 
-1. Download `media-downloader-1.4.0.zip` from [Releases](https://github.com/eyversd/media-downloader/releases/latest) and unzip it (or clone this repository).
+1. Download `media-downloader-1.4.1.zip` from [Releases](https://github.com/eyversd/media-downloader/releases/latest) and unzip it (or clone this repository).
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. **Load unpacked** → pick the unzipped folder.
 4. For videos, open `motor\instalar.bat` once (it needs [Python](https://www.python.org/downloads/)) and reload the extension. There is nothing to keep running.

@@ -39,6 +39,8 @@ test('plataforma reconoce las páginas que necesitan el motor', () => {
   assert.equal(M.plataforma('https://www.instagram.com/usuario/'), null)
   assert.equal(M.plataforma('https://www.instagram.com/reels/audio/28113634171621323/'), null, 'la canción no es el reel')
   assert.equal(M.plataforma('javascript:alert(1)'), null)
+  assert.equal(M.plataforma('https://www.pornhub.com/shorties/69bde5922e9f5')?.url, 'https://www.pornhub.com/view_video.php?viewkey=69bde5922e9f5', 'el short que suena, no la lista')
+  assert.equal(M.plataforma('https://www.pornhub.com/shorties'), null, 'el feed sin short no es un vídeo')
 })
 
 test('esRedLocal: la página no puede hacer que se pidan URLs de la red interna', () => {

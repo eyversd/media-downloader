@@ -44,8 +44,8 @@ try {
       const r = await panel.evaluate(async () => {
         const i = datos.items.find((x) => x.stream && x.foco) || datos.items.find((x) => x.stream) || datos.items.find((x) => x.tipo === 'video')
         if (!i) return { nada: datos.items.length, listas: datos.listas.length }
-        const real = chrome.runtime.connectNative.bind(chrome.runtime); let fin
-        chrome.runtime.connectNative = (h) => { const p = real(h); p.onMessage.addListener((m) => { if (m.estado !== 'progreso') fin = m }); return p }
+        let fin
+        oyentes.add((m) => { if (m.estado && m.estado !== 'progreso') fin = m })
         const t = performance.now()
         const corte = setTimeout(() => $('#btn-cancelar').click(), 90000)
         await bajar([i])

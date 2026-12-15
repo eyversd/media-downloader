@@ -71,7 +71,9 @@ async function leer() {
   if (enlace) {
     $('#motor-titulo').textContent = `Vídeo abierto · ${enlace.nombre}`
     $('#motor-url').textContent = enlace.url
-    $('#motor-btn').onclick = () => bajar([stream?.pagina === enlace.url ? stream : { stream: true, tipo: 'video', url: enlace.url, pagina: enlace.url }])
+    const abierto = stream?.pagina === enlace.url ? stream : { stream: true, tipo: 'video', url: enlace.url, pagina: enlace.url }
+    $('#motor-btn').onclick = () => bajar([abierto])
+    adelantar(abierto)
   }
   pintar()
 }
@@ -165,15 +167,47 @@ function contar() {
 
 const FALTA_MOTOR = 'falta instalar el motor de vídeo: abre motor\\instalar.bat una vez y repite'
 
+// El motor queda encendido mientras el panel está abierto: arrancar Python y yt-dlp cuesta más de un segundo.
+let puerto = null, primerId = 0
+const oyentes = new Set()
+function conectar() {
+  if (puerto) return puerto
+  const p = puerto = chrome.runtime.connectNative(HOST)
+  p.onMessage.addListener((m) => oyentes.forEach((f) => f(m)))
+  p.onDisconnect.addListener(() => {
+    const motivo = chrome.runtime.lastError?.message || ''
+    if (puerto === p) puerto = null
+    oyentes.forEach((f) => f({ caido: motivo }))
+  })
+  return p
+}
+
+/** El motor lee ya la página del vídeo abierto; al pulsar Descargar solo le queda bajarlo. */
+const adelantados = new Set()
+function adelantar(i) {
+  if (bajando) return
+  const { url, pagina } = pedido(i)
+  if (adelantados.has(url + pagina)) return
+  adelantados.add(url + pagina)
+  try { conectar().postMessage({ preparar: { url, pagina } }) } catch {}
+}
+
 /** Baja vídeos con el motor nativo: Chrome lo arranca al conectar, no hay nada que encender. */
 function motor(pedidos, p) {
   return new Promise((listo) => {
+    const base = primerId
+    primerId += pedidos.length
     const avances = pedidos.map(() => ({ bytes: 0, total: 0 })), pendientes = new Set(pedidos.keys())
     const archivos = [], fallos = []
-    const puerto = chrome.runtime.connectNative(HOST)
-    const acabar = () => { $('#btn-cancelar').hidden = true; puerto.disconnect(); listo({ archivos, fallos }) }
+    const acabar = () => { $('#btn-cancelar').hidden = true; oyentes.delete(oir); listo({ archivos, fallos }) }
     const sumar = (k) => avances.reduce((n, a) => n + a[k], 0)
-    puerto.onMessage.addListener((m) => {
+    const oir = (m) => {
+      if (m.caido !== undefined) {
+        const error = /not found|forbidden/i.test(m.caido) ? FALTA_MOTOR : 'el motor de vídeo se cerró: abre motor\\instalar.bat para repararlo'
+        for (const n of pendientes) fallos.push({ n, error })
+        return acabar()
+      }
+      m = { ...m, id: m.id - base }
       if (!pendientes.has(m.id)) return
       if (m.estado === 'progreso') {
         if (m.fase === 'uniendo') { if (pendientes.size === 1) p.texto('Uniendo vídeo y audio…'); return }
@@ -184,16 +218,13 @@ function motor(pedidos, p) {
         if (!pendientes.size) return acabar()
       }
       p.avance(sumar('bytes'), avances.every((a) => a.total) ? sumar('total') : 0, pedidos.length - pendientes.size)
-    })
-    puerto.onDisconnect.addListener(() => {
-      const motivo = chrome.runtime.lastError?.message || ''
-      const error = /not found|forbidden/i.test(motivo) ? FALTA_MOTOR : 'el motor de vídeo se cerró: abre motor\\instalar.bat para repararlo'
-      for (const n of pendientes) fallos.push({ n, error })
-      acabar()
-    })
-    $('#btn-cancelar').onclick = () => { for (const n of pendientes) puerto.postMessage({ cancelar: n }) }
+    }
+    oyentes.add(oir)
+    let enviar
+    try { const pt = conectar(); enviar = (m) => pt.postMessage(m) } catch (e) { return oir({ caido: e.message }) }
+    $('#btn-cancelar').onclick = () => { for (const n of pendientes) enviar({ cancelar: base + n }) }
     $('#btn-cancelar').hidden = false
-    pedidos.forEach((x, id) => puerto.postMessage({ id, ...x }))
+    pedidos.forEach((x, id) => enviar({ id: base + id, ...x }))
   })
 }
 

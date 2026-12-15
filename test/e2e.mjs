@@ -28,9 +28,11 @@ try {
   // Motor simulado: anota lo que recibe; los .mp4 los rechaza para comprobar que entonces los baja Chrome.
   const simular = (p) => p.evaluate(() => {
     window.__pedidos = []
+    puerto = null // el panel ya pudo dejar conectado el motor real
     chrome.runtime.connectNative = () => {
       let oir
       return { disconnect() {}, onDisconnect: { addListener() {} }, onMessage: { addListener: (f) => { oir = f } }, postMessage(m) {
+        if (m.preparar) return
         window.__pedidos.push(m)
         setTimeout(() => { oir({ id: m.id, estado: 'progreso', bytes: 1, total: 2, fase: 'bajando' }); oir(m.url.endsWith('.mp4') ? { id: m.id, estado: 'error', error: 'x' } : { id: m.id, estado: 'listo', archivos: ['C:/v.mp4'] }) }, 20)
       } }
@@ -131,6 +133,7 @@ try {
   await panel.selectOption('#calidad', '720')
   assert.equal(await panel.evaluate(() => localStorage.calidad), '720')
   const sinMotor = await panel.evaluate(async () => {
+    puerto = null
     chrome.runtime.connectNative = () => ({ disconnect() {}, postMessage() {}, onMessage: { addListener() {} }, onDisconnect: { addListener: (f) => setTimeout(() => {
       Object.defineProperty(chrome.runtime, 'lastError', { value: { message: 'Specified native messaging host not found.' }, configurable: true }); f(); delete chrome.runtime.lastError
     }) } })

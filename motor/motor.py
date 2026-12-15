@@ -2,9 +2,10 @@
 
 No abre ningún puerto: se habla por stdin/stdout y solo lo puede usar la extensión que figura en su manifiesto.
 Cada mensaje es su longitud en 4 bytes (little endian) y un JSON:
-  extensión → {id, url, manifiestos, titulo, pagina, sitio, calidad, varios}   |   {cancelar: id}
+  extensión → {id, url, manifiestos, titulo, pagina, sitio, calidad, varios}   |   {cancelar: id}   |   {preparar: {url, pagina}}
   motor     → {id, estado: 'progreso', bytes, total, fase}   |   {id, estado: 'listo', archivos}   |   {id, estado: 'error', error}
 """
+import functools
 import glob
 import json
 import os
@@ -15,7 +16,7 @@ import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 import yt_dlp
@@ -29,6 +30,8 @@ PARTES = 16  # trozos a la vez por vídeo
 A_LA_VEZ = 3  # vídeos a la vez
 TROZO = 4 << 20
 CALIDADES = {'2160', '1440', '1080', '720', '480', '360'}
+VIGENCIA = 600  # s: los enlaces firmados de los sitios suelen durar más; pasado esto se vuelve a leer la página
+PREPARADOS = {}  # (url, pagina) → (momento, Future con la página ya leída por yt-dlp, sin elegir formato)
 
 
 class Rangos(FragmentFD, HttpFD):
@@ -105,6 +108,7 @@ def es_web(url):
     return isinstance(url, str) and len(url) <= 8192 and re.match(r'https?://[^\s/]', url) is not None
 
 
+@functools.cache
 def conocido(url):
     """yt-dlp tiene un lector propio para esta página (no el genérico)."""
     return any(ie.suitable(url) for ie in yt_dlp.extractor.gen_extractor_classes() if ie.IE_NAME != 'generic')
@@ -122,6 +126,48 @@ def maestro(ydl, urls, cabeceras):
         except Exception:
             continue
     return urls[0] if urls else None
+
+
+def opciones_lectura(url, pagina):
+    opciones = {'logger': Mudo(), 'color': 'never', 'cachedir': False, 'noplaylist': True, 'socket_timeout': 30,
+                'js_runtimes': {'deno': {}, 'node': {}}}
+    if es_web(pagina) and pagina != url:  # también para reproductores incrustados que solo abren desde su web
+        opciones['http_headers'] = {'Referer': pagina}
+    return opciones
+
+
+def preparar(pedido):
+    """Lee de antemano la página del vídeo abierto: al pulsar Descargar solo queda bajar los trozos."""
+    url, pagina = pedido.get('url'), pedido.get('pagina')
+    if not es_web(url) or not conocido(url):
+        return
+    ahora = time.monotonic()
+    for clave, (momento, _) in list(PREPARADOS.items()):
+        if ahora - momento > VIGENCIA:
+            PREPARADOS.pop(clave, None)
+    if (url, pagina) in PREPARADOS or len(PREPARADOS) >= 20:
+        return
+    futuro = Future()
+    PREPARADOS[(url, pagina)] = (ahora, futuro)
+
+    def leer():
+        try:
+            with yt_dlp.YoutubeDL(opciones_lectura(url, pagina)) as ydl:
+                futuro.set_result(ydl.extract_info(url, download=False, process=False))
+        except Exception as e:
+            futuro.set_exception(e)
+    threading.Thread(target=leer, daemon=True).start()
+
+
+def preparado(url, pagina):
+    """La página leída de antemano, si sigue vigente; si falló o caducó, None (se lee de nuevo)."""
+    momento, futuro = PREPARADOS.pop((url, pagina), (0, None))
+    if not futuro or time.monotonic() - momento > VIGENCIA:
+        return None
+    try:
+        return futuro.result(timeout=60)
+    except Exception:
+        return None
 
 
 def guardar(origen, carpeta):
@@ -196,22 +242,21 @@ def bajar(pedido, avisar, cancelado):
             # La página decide el título: se limpia y va como texto, sin que se lea como plantilla.
             nombre = '%(title).80B' if propio or not titulo else sanitize_filename(str(titulo)).replace('%', '%%')[:80]
             opciones = {
-                'logger': Mudo(), 'noprogress': True, 'color': 'never', 'cachedir': False, 'windowsfilenames': True,
+                **opciones_lectura(enlace, pagina), 'noprogress': True, 'windowsfilenames': True,
                 'outtmpl': f'{nombre}%(height& {{}}p|)s{" [%(id).30B]" if propio else ""}.%(ext)s', 'paths': {'home': temporal},
-                'noplaylist': True, 'playlist_items': '1:20' if pedido.get('varios') else '1',
+                'playlist_items': '1:20' if pedido.get('varios') else '1',
                 # La mayor resolución manda; a igual resolución, lo que reproduce cualquier equipo.
                 'format_sort': [f'res:{calidad}' if calidad in CALIDADES else 'res', 'fps', 'vcodec:h264', 'acodec:aac'],
-                'merge_output_format': 'mp4', 'ffmpeg_location': ffmpeg(), 'js_runtimes': {'deno': {}, 'node': {}},
-                'concurrent_fragment_downloads': PARTES, 'skip_unavailable_fragments': False, 'socket_timeout': 30,
+                'merge_output_format': 'mp4', 'ffmpeg_location': ffmpeg(),
+                'concurrent_fragment_downloads': PARTES, 'skip_unavailable_fragments': False,
                 'retry_sleep_functions': {'fragment': lambda n: min(2 ** n / 2, 8), 'http': lambda n: min(2 ** n / 2, 8)},
                 'match_filter': filtro, 'progress_hooks': [progreso], 'postprocessor_hooks': [uniendo], 'post_hooks': [hechos.append],
             }
-            if es_web(pagina) and pagina != enlace:  # también para reproductores incrustados que solo abren desde su web
-                opciones['http_headers'] = {'Referer': pagina}
             with yt_dlp.YoutubeDL(opciones) as ydl:
                 if enlace is None:
                     enlace = maestro(ydl, listas, opciones.get('http_headers', {}))
-                ydl.extract_info(enlace)
+                info = preparado(enlace, pagina) if propio else None
+                ydl.process_ie_result(info, download=True) if info else ydl.extract_info(enlace)
             if not hechos:
                 raise DownloadError('no video')
             if any(h.endswith('.unknown_video') for h in hechos):
@@ -270,7 +315,9 @@ def servir(entrada, salida):
             if (cuerpo := leer(struct.unpack('<I', cabecera)[0])) is None:
                 break
             mensaje = json.loads(cuerpo)
-            if 'cancelar' in mensaje:
+            if 'preparar' in mensaje:
+                preparar(mensaje['preparar'])
+            elif 'cancelar' in mensaje:
                 if corte := trabajos.get(mensaje['cancelar']):
                     corte.set()
             elif isinstance(mensaje.get('id'), int):
